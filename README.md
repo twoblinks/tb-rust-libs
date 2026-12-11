@@ -1,0 +1,49 @@
+# tb-rust-libs
+
+Small Rust libraries for services and desktop programs: logging set up for
+a service or a desktop program, durations in configuration files,
+retrying, a guest VM's network relays and a web service's login through
+Rauthy. Each is a crate in `crates/`:
+
+| Crate | What |
+|---|---|
+| [tb-duration](crates/tb-duration/) | Durations in configuration files (`"30s"`, `"5m"`, `"3d"`) with jiff: parsing, serde's `with` modules, display |
+| [tb-guest-net](crates/tb-guest-net/) | A guest VM's network relays on a WebSocket: Wisp v1, and QEMU's socket netdev with a network stack (smoltcp); to the hosts a policy allows (the public internet: `PublicPolicy`), within limits per relay, owner and WebSocket |
+| [tb-log-files](crates/tb-log-files/) | A desktop program's log files: a file per day in the platform's place for logs, the newest kept; the tracing layer that writes them and the newest file for a log viewer; its logging set up (window, terminal interface or command; feature `setup`) |
+| [tb-logging](crates/tb-logging/) | Tracing for a service's `main`: text on a terminal, the journal under systemd, else JSON lines; each record with its source and the process's commit, repository, crate and executable |
+| [tb-rauthy-login](crates/tb-rauthy-login/) | A web service's login through [Rauthy](https://github.com/sebadob/rauthy): authorization code with PKCE, the ID token as the session cookie, checked on every request, with Rauthy's keys cached |
+| [tb-retry](crates/tb-retry/) | Retrying with doubling, jittered pauses; until a deadline (fixed, or started at the first failure) for temporary failures only; errors with their sources; reqwest, tokio-postgres and deadpool classifiers (features `http`, `postgres`, `deadpool`) |
+
+## Use
+
+The crates are not on crates.io. Take one by git:
+
+```toml
+tb-retry = { git = "https://github.com/twoblinks/tb-rust-libs", default-features = false, features = ["http"] }
+```
+
+A crate with features turns them all on by default, so that its own tests
+and clippy cover them; a program turns the default off and names the
+features it needs.
+
+## Develop
+
+The Rust version is in `rust-toolchain.toml`; with rustup, plain cargo
+works:
+
+```sh
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+cargo test --workspace
+cargo deny check
+```
+
+With Nix, `nix/` has the dev shell (direnv: `direnv allow`) and the checks
+that CI runs: `nix flake check "git+file:$PWD?dir=nix"`. They build each
+crate, its tests and clippy from the committed `Cargo.nix`; after changing
+`Cargo.lock`, run `crate2nix generate` (a crate2nix newer than 0.15.0) in
+the dev shell, or the check `cargo-nix` fails.
+
+## License
+
+[Apache-2.0](LICENSE).

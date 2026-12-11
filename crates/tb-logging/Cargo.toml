@@ -1,0 +1,42 @@
+[package]
+name = "tb-logging"
+description = "Tracing for a service: text on a terminal, the journal under systemd, else JSON lines; each record with its commit, repository and source"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+# The outputs besides text, each optional: a command-line tool that only
+# writes text to stderr leaves them out (`default-features = false`).
+[features]
+default = ["journald", "json", "log"]
+# The journal under systemd (`Logging::journal`).
+journald = ["dep:tracing-journald", "dep:percent-encoding"]
+# JSON lines where stderr is not a terminal (`Logging::json`).
+json = ["dep:serde", "dep:serde_json", "dep:percent-encoding", "tracing-subscriber/json"]
+# The `log` crate's records, as tracing's.
+log = ["dep:tracing-log", "tracing-subscriber/tracing-log"]
+
+[dependencies]
+# The process's attributes (`OTEL_RESOURCE_ATTRIBUTES`) of the journal and the JSON lines.
+percent-encoding = { workspace = true, optional = true }
+serde = { workspace = true, optional = true }
+# raw_value: the JSON line's values are copied as they are.
+serde_json = { workspace = true, features = ["raw_value"], optional = true }
+tracing.workspace = true
+tracing-journald = { workspace = true, optional = true }
+tracing-log = { workspace = true, optional = true }
+tracing-subscriber = { workspace = true, features = ["ansi", "env-filter", "registry"] }
+
+[dev-dependencies]
+log.workspace = true
+serde_json.workspace = true
+
+# Runs the outputs of every feature.
+[[test]]
+name = "init"
+required-features = ["journald", "json", "log"]
+
+[lints]
+workspace = true

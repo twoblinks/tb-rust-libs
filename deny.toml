@@ -1,0 +1,36 @@
+# cargo-deny policy: `cargo deny check`. The Nix check runs licenses, bans and
+# sources; advisories need the network (RustSec database) and are not part of
+# the Nix checks: `cargo deny check advisories`.
+
+[licenses]
+# Permissive licenses (BSD, Apache, MIT and similar) and weak copyleft
+# (LGPL, MPL). No strong copyleft.
+allow = [
+  # BSD without its conditions (smoltcp, tb-guest-net's).
+  "0BSD",
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  # Mozilla's root certificate list (webpki-root-certs), a permissive data license.
+  "CDLA-Permissive-2.0",
+  "ISC",
+  "LGPL-2.1-or-later",
+  "LGPL-3.0-or-later",
+  "MIT",
+  "MPL-2.0",
+  "Unicode-3.0",
+  "Zlib",
+]
+# The list is a policy, not an inventory.
+unused-allowed-license = "allow"
+# Our own crates are not published.
+private = { ignore = true }
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

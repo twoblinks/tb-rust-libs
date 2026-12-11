@@ -1,0 +1,40 @@
+[package]
+name = "tb-retry"
+description = "Retrying with doubling, jittered pauses: failures logged at INFO until the retries run out"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+# On by default so that this crate's own tests and clippy (Nix builds a
+# member with its default features) cover them. The workspaces that use
+# this crate turn the default off and name the features they need.
+default = ["deadpool", "http", "postgres"]
+# Which errors of a deadpool pool are temporary (`deadpool`).
+deadpool = ["dep:deadpool"]
+# Which reqwest errors and HTTP statuses are temporary (`http`).
+http = ["dep:reqwest"]
+# Which tokio-postgres errors are temporary (`postgres`).
+postgres = ["dep:tokio-postgres"]
+
+[dependencies]
+deadpool = { workspace = true, optional = true, features = ["managed"] }
+getrandom.workspace = true
+reqwest = { workspace = true, optional = true }
+tokio = { workspace = true, features = ["time"] }
+tokio-postgres = { workspace = true, optional = true }
+tracing.workspace = true
+
+[dev-dependencies]
+# The TLS provider that a reqwest client needs, also for plain HTTP.
+rustls.workspace = true
+# `net`: a socket that is bound but not listening, for a refused port.
+tokio = { workspace = true, features = ["macros", "net", "rt", "test-util"] }
+# Connecting, for real errors to classify.
+tokio-postgres = { workspace = true, features = ["runtime"] }
+tracing-subscriber.workspace = true
+
+[lints]
+workspace = true

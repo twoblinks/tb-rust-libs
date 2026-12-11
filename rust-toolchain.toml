@@ -1,0 +1,7 @@
+# Rust version for rustup users: the `rustc --version` of the Nix dev shell
+# (fenix's latest stable). The `rust-toolchain` flake check fails when they
+# differ.
+[toolchain]
+channel = "1.100.1"
+profile = "minimal"
+components = ["clippy", "rustfmt", "rust-src"]

@@ -1,0 +1,23 @@
+# The Nix checks: each crate, its tests and clippy (from Cargo.nix), whether
+# Cargo.nix is current, the lint (rustfmt, cargo deny) and the workflows'.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@v31
+      # `shallow=1`: the checkout has only the last commit.
+      - run: nix flake check --print-build-logs "git+file:$PWD?dir=nix&shallow=1"

@@ -1,0 +1,32 @@
+[package]
+name = "tb-guest-net"
+description = "A guest VM's network relays on a WebSocket: Wisp v1 and QEMU's socket netdev with a network stack, to the hosts a policy allows"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+# `ws`: the relays' WebSockets.
+axum = { workspace = true, features = ["ws"] }
+futures.workspace = true
+# The public policy's networks.
+ipnet.workspace = true
+# The qemu stack's random seed.
+rand.workspace = true
+# The qemu guest's network: its router (ARP, ping), DHCP and DNS servers
+# and TCP.
+smoltcp = { workspace = true, features = ["auto-icmp-echo-reply", "medium-ethernet", "proto-ipv4", "proto-dhcpv4", "proto-dns", "socket-tcp"] }
+thiserror.workspace = true
+tokio = { workspace = true, features = ["io-util", "macros", "net", "rt", "sync", "time"] }
+tracing.workspace = true
+
+[dev-dependencies]
+# The qemu guest's side in the tests: DHCP, DNS and TCP clients.
+smoltcp = { workspace = true, features = ["medium-ethernet", "proto-ipv4", "socket-dhcpv4", "socket-dns", "socket-tcp", "socket-udp"] }
+# The qemu guest's idle connections, with the clock paused.
+tokio = { workspace = true, features = ["rt-multi-thread", "test-util"] }
+
+[lints]
+workspace = true

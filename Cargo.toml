@@ -1,0 +1,98 @@
+[workspace]
+members = ["crates/*"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+repository = "https://github.com/twoblinks/tb-rust-libs"
+# Not on crates.io: taken by git or path.
+publish = false
+
+[workspace.dependencies]
+# Each crate names the features it uses.
+base64 = "0.22"
+deadpool = { version = "0.13", default-features = false }
+futures = "0.3"
+getrandom = "0.3"
+http = "1"
+# IP networks (tb-guest-net's policy).
+ipnet = "2"
+jiff = { version = "0.2", default-features = false, features = ["std"] }
+jsonwebtoken = { version = "12", default-features = false }
+percent-encoding = "2"
+rand = "0.10"
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
+secrecy = "0.10"
+serde = "1"
+serde_json = "1"
+sha2 = "0.10"
+# tb-guest-net's qemu stack: Ethernet, ARP, IPv4, TCP, and DHCP's and DNS's
+# wire formats.
+smoltcp = { version = "0.14", default-features = false, features = ["std"] }
+thiserror = "2"
+tokio = "1"
+tokio-postgres = { version = "0.7", default-features = false }
+tracing = "0.1"
+url = "2"
+webpki-root-certs = "1"
+tracing-journald = "0.3"
+# The log files of a desktop program (tb-log-files).
+tracing-appender = "0.2.5"
+# The platform's directory for those files.
+dirs = "6"
+tracing-log = { version = "0.2", default-features = false }
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "std"] }
+# tb-guest-net's WebSockets; stand-in servers in tests.
+axum = { version = "0.8", default-features = false }
+# Tracing for a program's `main` (tb-log-files' `Setup`).
+tb-logging = { path = "crates/tb-logging", version = "0.1.0" }
+# Tests
+log = "0.4"
+toml = "1"
+
+[workspace.lints.rust]
+# `deny`, not `forbid`: a crate that wraps syscalls or FFI behind a safe
+# interface opts in with `#![expect(unsafe_code, reason = "...")]`.
+unsafe_code = "deny"
+missing_debug_implementations = "warn"
+rust_2018_idioms = { level = "warn", priority = -1 }
+unreachable_pub = "warn"
+unused_lifetimes = "warn"
+unused_qualifications = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+# Every `unsafe` block states why it is sound.
+undocumented_unsafe_blocks = "warn"
+multiple_unsafe_ops_per_block = "warn"
+# Prefer `#[expect(lint, reason = "...")]`: it fails once the lint no longer fires.
+allow_attributes = "warn"
+allow_attributes_without_reason = "warn"
+# Leftovers from debugging and drafts.
+dbg_macro = "warn"
+todo = "warn"
+unimplemented = "warn"
+# Silent truncation matters for sizes and offsets.
+as_conversions = "warn"
+
+[profile.release]
+opt-level = 3
+debug = false
+debug-assertions = false
+overflow-checks = true
+lto = false
+codegen-units = 16
+strip = "none"
+
+# Less debug info: line numbers in backtraces of our code, none for
+# dependencies (a fresh `cargo test` builds ~13% faster). Debuggers then
+# show no variables; set `debug = true` locally when needed.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false

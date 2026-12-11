@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && nix --extra-experimental-features 'nix-command flakes' run 'git+https://github.com/twoblinks/conventions?dir=nix#conventions' -- sync --agent claude --url https://github.com/twoblinks/conventions general # conventions:sync"
+          }
+        ]
+      }
+    ]
+  }
+}

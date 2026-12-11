@@ -1,0 +1,51 @@
+[package]
+name = "tb-rauthy-login"
+description = "A web service's login through Rauthy: authorization code with PKCE, the ID token as the session cookie, checked on every request"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+# The login cookie (base64url of its JSON), PKCE's challenge.
+base64.workspace = true
+# Cookie headers, as axum and reqwest take them.
+http.workspace = true
+# Rauthy's ID tokens (EdDSA), with a backend: a service that uses this
+# crate needs no jsonwebtoken of its own.
+jsonwebtoken = { workspace = true, features = ["rust_crypto"] }
+rand.workspace = true
+# `form` for the token endpoint. `json` and `stream` only for crate2nix
+# 0.15: it resolves reqwest again when a later dependent (after this
+# crate) adds features, and then also expands reqwest's feature
+# `rustls`, which it took for the optional dependency's name; that turns
+# on aws-lc-rs in rustls and rustls-webpki without the aws-lc-rs crate,
+# and they do not build. Asking first for all that the dependents' crates
+# ask for avoids it.
+# TODO: drop `json` and `stream` once crate2nix's `enableFeatures` adds no
+# implicit feature for a dependency that some feature names as
+# `dep:<name>` (a pull request to nix-community/crate2nix).
+reqwest = { workspace = true, features = ["form", "json", "stream"] }
+# The TLS provider for reqwest (ring), installed by `Rauthy::new`.
+rustls.workspace = true
+secrecy = { workspace = true, features = ["serde"] }
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["rt", "sync"] }
+tracing.workspace = true
+url = { workspace = true, features = ["serde"] }
+# Mozilla's roots, the only ones Rauthy's client trusts.
+webpki-root-certs.workspace = true
+
+[dev-dependencies]
+# A stand-in Rauthy.
+axum = { workspace = true, features = ["form", "http1", "json", "tokio"] }
+# The stand-in's ID tokens.
+jsonwebtoken = { workspace = true, features = ["rust_crypto", "use_pem"] }
+tokio = { workspace = true, features = ["macros", "net", "rt-multi-thread", "time"] }
+
+[lints]
+workspace = true

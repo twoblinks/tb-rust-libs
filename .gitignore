@@ -1,0 +1,8 @@
+target/
+.direnv/
+result
+result-*
+# Agent workspaces and working files
+.worktrees/
+.claude/worktrees/
+.scratch/
