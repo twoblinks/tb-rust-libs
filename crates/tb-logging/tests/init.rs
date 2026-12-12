@@ -27,6 +27,12 @@ fn child() {
         tb_logging::Logging::new(tb_logging::built_in!())
             .journal_inherited(true)
             .init()
+    } else if mode.starts_with("always") {
+        let mut setup = tb_logging::Logging::new(tb_logging::built_in!()).journal_always(true);
+        if mode == "always-discard" {
+            setup = setup.writer(tb_logging::Writer::Discard);
+        }
+        setup.init()
     } else if mode == "layer" || mode.starts_with("discard") {
         let file = std::fs::File::create(std::env::var_os(LAYER_FILE).unwrap()).unwrap();
         let mut setup = tb_logging::Logging::new(tb_logging::built_in!()).layer(
@@ -51,7 +57,7 @@ fn child() {
         "{output}, not {expected}"
     );
     match mode.as_str() {
-        "tracing" => {
+        "tracing" | "always" | "always-discard" => {
             let line = line!() + 1;
             tracing::info!(line, answer = 42, "hello");
         }
@@ -341,6 +347,29 @@ fn journal_inherited_takes_journal_stream_of_another_stream() {
             .env(OUTPUT, "Journal|Text");
     });
     assert!(status.success(), "{stderr}");
+}
+
+#[test]
+fn journal_always_falls_back_to_the_writer_without_a_journal() {
+    // The journal where there is one; in a build's sandbox there is none,
+    // and the records are JSON lines on stderr as without the option.
+    let (lines, stderr, status) = run_with("always", None, |command| {
+        command.env(OUTPUT, "Journal|Json");
+    });
+    assert!(status.success(), "{stderr}");
+    if !lines.is_empty() {
+        line_with(&lines, "hello");
+    }
+}
+
+#[test]
+fn journal_always_with_discard_writes_nothing_to_stderr() {
+    let (lines, stderr, status) = run_with("always-discard", None, |command| {
+        command.env(OUTPUT, "Journal|Discard");
+    });
+    assert!(status.success(), "{stderr}");
+    assert!(lines.is_empty(), "{lines:#?}");
+    assert!(!stderr.contains("hello"), "{stderr}");
 }
 
 #[test]

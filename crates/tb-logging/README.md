@@ -20,6 +20,10 @@ service runs inherits the variable, but often with other streams.
 `.journal_inherited(true)` takes the journal whenever the variable is set,
 for a program whose writer goes elsewhere but whose records belong in the
 journal (such as rclone's auth proxy, whose stderr rclone reads).
+`.journal_always(true)` takes the journal whenever it can be reached, also
+without the variable, on a terminal and with `Writer::Discard`: for a
+program whose output belongs to someone else (a program that sshd runs for
+a client).
 
 When the journal cannot be reached, it is text without colours on the
 writer, after a warning. A panic is one error record with its `location`
@@ -48,7 +52,7 @@ The outputs besides text are features, all on by default:
 
 | Feature | Gives | Adds |
 |---|---|---|
-| `journald` | the journal under systemd; `.journal`, `.journal_inherited`, `.journald` | tracing-journald, percent-encoding |
+| `journald` | the journal under systemd; `.journal`, `.journal_inherited`, `.journal_always`, `.journald` | tracing-journald, percent-encoding |
 | `json` | JSON lines where the writer is no terminal; `.json` | serde, serde_json, tracing-serde, percent-encoding |
 | `log` | the `log` crate's records, with their source in the JSON lines | tracing-log |
 
