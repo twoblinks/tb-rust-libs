@@ -194,6 +194,8 @@ pub struct Logging {
     #[cfg(feature = "journald")]
     journal_inherited: bool,
     #[cfg(feature = "journald")]
+    journal_always: bool,
+    #[cfg(feature = "journald")]
     journald: Option<Journald>,
     #[cfg(feature = "json")]
     json: bool,
@@ -210,6 +212,7 @@ impl fmt::Debug for Logging {
         #[cfg(feature = "journald")]
         f.field("journal", &self.journal)
             .field("journal_inherited", &self.journal_inherited)
+            .field("journal_always", &self.journal_always)
             .field("journald", &self.journald.as_ref().map(|_| "(configured)"));
         #[cfg(feature = "json")]
         f.field("json", &self.json);
@@ -234,6 +237,8 @@ impl Logging {
             journal: true,
             #[cfg(feature = "journald")]
             journal_inherited: false,
+            #[cfg(feature = "journald")]
+            journal_always: false,
             #[cfg(feature = "journald")]
             journald: None,
             #[cfg(feature = "json")]
@@ -291,6 +296,18 @@ impl Logging {
     #[must_use]
     pub fn journal_inherited(mut self, inherited: bool) -> Self {
         self.journal_inherited = inherited;
+        self
+    }
+
+    #[cfg(feature = "journald")]
+    /// `true`: the journal whenever it can be reached, also without
+    /// `JOURNAL_STREAM`, on a terminal and with [`Writer::Discard`]; the
+    /// writer only when it cannot be reached. For a program whose output
+    /// belongs to someone else, such as a helper that sshd runs for a
+    /// client: its records must not reach the client's terminal.
+    #[must_use]
+    pub fn journal_always(mut self, always: bool) -> Self {
+        self.journal_always = always;
         self
     }
 
@@ -357,9 +374,21 @@ impl Logging {
         #[cfg(any(feature = "journald", feature = "json"))]
         let mut malformed = None;
         let mut chosen: Option<(BoxedLayer, Output)> = None;
-        if writer == Writer::Discard {
+        #[cfg(feature = "journald")]
+        let mut journald = self.journald;
+        #[cfg(feature = "journald")]
+        if self.journal && self.journal_always {
+            match journal_layer(&self.built_in, journald.take()) {
+                Ok((layer, problem)) => {
+                    malformed = problem;
+                    chosen = Some((layer, Output::Journal));
+                }
+                Err(e) => no_journal = Some(e),
+            }
+        }
+        if chosen.is_none() && writer == Writer::Discard {
             chosen = Some((Identity::new().boxed(), Output::Discard));
-        } else if writer.is_terminal() {
+        } else if chosen.is_none() && writer.is_terminal() {
             // The layer's default: colour unless NO_COLOR is set.
             let layer = tracing_subscriber::fmt::layer().with_writer(writer.make());
             let layer = if self.terminal_time {
@@ -370,18 +399,15 @@ impl Logging {
             chosen = Some((layer, Output::Terminal));
         }
         #[cfg(feature = "journald")]
-        if chosen.is_none() && self.journal && under_journal(writer, self.journal_inherited) {
-            chosen = Some(match tracing_journald::layer() {
-                Ok(layer) => {
-                    let (attributes, problem) = process_attributes(&self.built_in);
+        if chosen.is_none()
+            && self.journal
+            && !self.journal_always
+            && under_journal(writer, self.journal_inherited)
+        {
+            chosen = Some(match journal_layer(&self.built_in, journald) {
+                Ok((layer, problem)) => {
                     malformed = problem;
-                    let layer = match self.journald {
-                        Some(configure) => configure(layer),
-                        None => layer,
-                    };
-                    let layer = layer.with_custom_fields(attributes::journal_fields(&attributes));
-                    let _ = JOURNAL_SINCE.set(Instant::now());
-                    (layer.and_then(Journaled).boxed(), Output::Journal)
+                    (layer, Output::Journal)
                 }
                 Err(e) => {
                     no_journal = Some(e);
@@ -493,6 +519,24 @@ fn directive(target: &str, level: &str) -> tracing_subscriber::filter::Directive
     format!("{target}={level}")
         .parse()
         .expect("a target and a level are a directive")
+}
+
+#[cfg(feature = "journald")]
+/// The journal's layer, with the process's attributes as fields, and what
+/// was malformed about them.
+fn journal_layer(
+    built_in: &BuiltIn,
+    configure: Option<Journald>,
+) -> io::Result<(BoxedLayer, Option<Malformed>)> {
+    let layer = tracing_journald::layer()?;
+    let (attributes, problem) = process_attributes(built_in);
+    let layer = match configure {
+        Some(configure) => configure(layer),
+        None => layer,
+    };
+    let layer = layer.with_custom_fields(attributes::journal_fields(&attributes));
+    let _ = JOURNAL_SINCE.set(Instant::now());
+    Ok((layer.and_then(Journaled).boxed(), problem))
 }
 
 #[cfg(feature = "journald")]
