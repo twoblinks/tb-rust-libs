@@ -55,7 +55,9 @@ jobs:
       - if: steps.cache.outputs.push == 'true' && steps.push-token.outputs.push == 'true'
         env:
           XDG_CONFIG_HOME: ${{ runner.temp }}/nix-cache/config
-          CACHE: ${{ fromJSON(vars.NIX_CACHE).cache }}
+          # Not from the variable: GitHub evaluates a step's `env` also
+          # when its `if` skips it, and fromJSON fails on an unset one.
+          CACHE: ${{ steps.push-token.outputs.cache }}
         run: |
           system=$(nix eval --raw --impure --expr builtins.currentSystem)
           nix eval --raw "$FLAKE#checks.$system" \

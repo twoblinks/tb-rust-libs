@@ -14,8 +14,8 @@ without the cache.
 `token` writes, in $RUNNER_TEMP/nix-cache:
   netrc                     the token for Nix's reads of the cache
   config/attic/config.toml  the attic client's server `ci` with the token
-and the step outputs `substituter`, `key` (empty without a token: no cache)
-and `push` (`true` if the token may push to the cache). Run it again
+and the step outputs `substituter`, `key` (empty without a token: no cache),
+`cache` (its name) and `push` (`true` if the token may push to it). Run it again
 before pushing: the token lasts an hour. The token is only ever in those two
 files (mode 0600), never on a command line or in the log.
 """
@@ -101,17 +101,17 @@ def token() -> int:
     config = json.loads(os.environ.get("NIX_CACHE") or "{}")
     if not config:
         print("::notice::No NIX_CACHE variable: building without the cache")
-        outputs(substituter="", key="", push="false")
+        outputs(substituter="", key="", cache="", push="false")
         return 0
     if not os.environ.get("ACTIONS_ID_TOKEN_REQUEST_URL"):
         print("::notice::No OIDC token (a fork's pull request): building without the cache")
-        outputs(substituter="", key="", push="false")
+        outputs(substituter="", key="", cache="", push="false")
         return 0
     try:
         attic = exchange(config["exchange"], oidc_token())
     except (RuntimeError, TypeError, KeyError) as e:
         print(f"::warning::No cache token, building without the cache: {e}")
-        outputs(substituter="", key="", push="false")
+        outputs(substituter="", key="", cache="", push="false")
         return 0
     server = config["url"].rstrip("/") + "/"
     host = urllib.parse.urlsplit(server).hostname
@@ -126,6 +126,7 @@ def token() -> int:
     outputs(
         substituter=server + config["cache"],
         key=config["key"],
+        cache=config["cache"],
         push="true" if push else "false",
     )
     print(f"Cache {config['cache']}: pull{', push' if push else ''}")
