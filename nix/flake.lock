@@ -34,6 +34,7 @@
     },
     "conventions": {
       "inputs": {
+        "crate2nix": "crate2nix",
         "fenix": "fenix",
         "flake-parts": "flake-parts",
         "llm-agents": "llm-agents",
@@ -42,10 +43,10 @@
       },
       "locked": {
         "dir": "nix",
-        "lastModified": 1796823535,
-        "narHash": "sha256-tYYFJIbERKrOE9Yixe/zQgLHpoCKNKibWIW3kiYC1RM=",
+        "lastModified": 1797140643,
+        "narHash": "sha256-ImVYuhTsXLJgNRu/DW6lux66FgOJkngPH+UK4z3tBN0=",
         "ref": "refs/heads/main",
-        "rev": "59fdf8c4ae4335cc38c3e9b83e0a3f5bb3d9db2f",
+        "rev": "8f2f9bb9fcf5b4bf23bddeec346ff12d3e9a2e3f",
         "shallow": true,
         "type": "git",
         "url": "https://github.com/twoblinks/conventions"
@@ -55,6 +56,23 @@
         "shallow": true,
         "type": "git",
         "url": "https://github.com/twoblinks/conventions"
+      }
+    },
+    "crate2nix": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797133947,
+        "narHash": "sha256-YNmhP1RY4a/yuAgEcYzlfYMGqiU9mgpnUh9+jaiv+Cs=",
+        "ref": "refs/heads/master",
+        "rev": "c405b173c0156b8b1d864c10b0ae96c1791c1a2a",
+        "shallow": true,
+        "type": "git",
+        "url": "https://github.com/nix-community/crate2nix"
+      },
+      "original": {
+        "shallow": true,
+        "type": "git",
+        "url": "https://github.com/nix-community/crate2nix"
       }
     },
     "fenix": {
@@ -68,10 +86,10 @@
         ]
       },
       "locked": {
-        "lastModified": 1796669610,
-        "narHash": "sha256-Eo0p//aVuLm6SmkozXTZDp8hl1OvnLWtE2OJMk4HY2A=",
+        "lastModified": 1796752607,
+        "narHash": "sha256-fsHtWGlzD4cx1wy2cyavo0f1/ZEitjp9VJBNIRedrRw=",
         "ref": "refs/heads/main",
-        "rev": "74972e8125794644c80a0dc8dc9713e643f278a4",
+        "rev": "ede7beb86fc1342d2d268cff54ca39b382058e11",
         "shallow": true,
         "type": "git",
         "url": "https://github.com/nix-community/fenix"
@@ -118,10 +136,10 @@
         "systems": "systems"
       },
       "locked": {
-        "lastModified": 1796713126,
-        "narHash": "sha256-YJTz/5PWR2F7LVelZou2VoHkiQAw0eBY5W077QAyg7o=",
+        "lastModified": 1796814412,
+        "narHash": "sha256-D8X7zelYHZVTN+2l/RFe+eOHBYYSGM8Ck//7vs7HU+Q=",
         "ref": "refs/heads/main",
-        "rev": "703363a2be47705b2da0fe9f5a223fce99217274",
+        "rev": "c75f5c2152a177b8cc227a3e57c1b91801c6e059",
         "shallow": true,
         "type": "git",
         "url": "https://github.com/numtide/llm-agents.nix"
@@ -134,11 +152,11 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1796087880,
-        "narHash": "sha256-F5k2iGWFHyuGmoT591I+1h26ZbdInh3jETd62cCn8W4=",
-        "rev": "c555305170f8bdcc9d420912c04cdf3d6d61d08c",
+        "lastModified": 1796541329,
+        "narHash": "sha256-JrxHJS0a3/yfWFvNxtZHtzHxy4xkAbDoJtRHNwe8sEE=",
+        "rev": "f13cc2263db2091fb4650f8029eb334455cbde33",
         "type": "tarball",
-        "url": "https://releases.nixos.org/nixos/unstable/nixos-27.05pre1133805.c555305170f8/nixexprs.tar.xz"
+        "url": "https://releases.nixos.org/nixos/unstable/nixos-27.05pre1137158.f13cc2263db2/nixexprs.tar.xz"
       },
       "original": {
         "type": "tarball",
