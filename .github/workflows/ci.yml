@@ -1,5 +1,8 @@
 # The Nix checks: each crate, its tests and clippy (from Cargo.nix), whether
 # Cargo.nix is current, the lint (rustfmt, cargo deny) and the workflows'.
+# With the repository variable NIX_CACHE, Nix reads the maintainers' Attic
+# cache, and a run on main pushes what it built there (.github/nix-cache.py).
+# Without it, or in a fork's pull request, it builds without that cache.
 name: CI
 
 on:
@@ -14,10 +17,51 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    permissions:
+      contents: read
+      # The cache token (.github/nix-cache.py).
+      id-token: write
+    env:
+      # `shallow=1`: the checkout has only the last commit.
+      FLAKE: git+file:${{ github.workspace }}?dir=nix&shallow=1
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+      - id: cache
+        env:
+          NIX_CACHE: ${{ vars.NIX_CACHE }}
+        run: python3 .github/nix-cache.py token
       - uses: cachix/install-nix-action@v31
-      # `shallow=1`: the checkout has only the last commit.
-      - run: nix flake check --print-build-logs "git+file:$PWD?dir=nix&shallow=1"
+        with:
+          # A cache that does not answer costs seconds, and one that fails
+          # means building instead of failing the job.
+          extra_nix_config: |
+            ${{ steps.cache.outputs.substituter != '' && format('extra-substituters = {0}', steps.cache.outputs.substituter) || '' }}
+            ${{ steps.cache.outputs.key != '' && format('extra-trusted-public-keys = {0}', steps.cache.outputs.key) || '' }}
+            netrc-file = ${{ runner.temp }}/nix-cache/netrc
+            connect-timeout = 5
+            stalled-download-timeout = 5
+            fallback = true
+      - run: nix flake check --print-build-logs "$FLAKE"
+      # What the checks built and fetched, but the derivations: Attic skips
+      # what cache.nixos.org has already. A fresh token, as the first may
+      # have run out.
+      - if: steps.cache.outputs.push == 'true'
+        id: push-token
+        env:
+          NIX_CACHE: ${{ vars.NIX_CACHE }}
+        run: python3 .github/nix-cache.py token
+      - if: steps.cache.outputs.push == 'true' && steps.push-token.outputs.push == 'true'
+        env:
+          XDG_CONFIG_HOME: ${{ runner.temp }}/nix-cache/config
+          CACHE: ${{ fromJSON(vars.NIX_CACHE).cache }}
+        run: |
+          system=$(nix eval --raw --impure --expr builtins.currentSystem)
+          nix eval --raw "$FLAKE#checks.$system" \
+            --apply 'cs: builtins.concatStringsSep "\n" (map (c: c.drvPath) (builtins.attrValues cs))' \
+            > "$RUNNER_TEMP/check-drvs"
+          xargs nix-store --query --requisites --include-outputs < "$RUNNER_TEMP/check-drvs" |
+            grep -v '\.drv$' > "$RUNNER_TEMP/push-paths"
+          nix run --inputs-from "$FLAKE" nixpkgs#attic-client -- \
+            push --stdin "ci:$CACHE" < "$RUNNER_TEMP/push-paths"
