@@ -2235,10 +2235,10 @@ rec {
       };
       "ecdsa" = rec {
         crateName = "ecdsa";
-        version = "0.17.0";
+        version = "0.17.1";
         edition = "2024";
         readme = "README.md";
-        sha256 = "1q3alixk3kpqlk610ima509gk6lmpbgxha4p6a2p0xjcq97ils60";
+        sha256 = "0lrdhcf4cnf7bjhqvs3pq75gahbnc4mkdxqlqqfbxf5nbs23a5mk";
         authors = [ "RustCrypto Developers" ];
         dependencies = [
           {
@@ -2305,6 +2305,7 @@ rec {
           "der" = [ "dep:der" ];
           "dev" = [
             "algorithm"
+            "der"
             "digest/dev"
             "elliptic-curve/dev"
           ];
