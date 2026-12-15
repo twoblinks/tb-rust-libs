@@ -2,11 +2,14 @@
 
 Small Rust libraries for services and desktop programs: logging set up for
 a service or a desktop program, durations in configuration files,
-retrying, a guest VM's network relays and a web service's login through
-Rauthy. Each is a crate in `crates/`:
+retrying, a guest VM's network relays, a web service's login through
+Rauthy and checking tokens of the twoblinks STS. Each is a crate in
+`crates/`:
 
 | Crate | What |
 |---|---|
+| [sts-check](crates/sts-check/) | The checks of an OIDC token against a key set (JWKS), an issuer and an audience, without I/O or async |
+| [sts-verify](crates/sts-verify/) | What a service needs to accept tokens of the twoblinks STS: a verifier that fetches and caches an issuer's keys, the policies a token names, fetched and checked against their IDs, and the typed identifiers |
 | [tb-duration](crates/tb-duration/) | Durations in configuration files (`"30s"`, `"5m"`, `"3d"`) with jiff: parsing, serde's `with` modules, display |
 | [tb-guest-net](crates/tb-guest-net/) | A guest VM's network relays on a WebSocket: Wisp v1, and QEMU's socket netdev with a network stack (smoltcp); to the hosts a policy allows (the public internet: `PublicPolicy`), within limits per relay, owner and WebSocket |
 | [tb-log-files](crates/tb-log-files/) | A desktop program's log files: a file per day in the platform's place for logs, the newest kept; the tracing layer that writes them and the newest file for a log viewer; its logging set up (window, terminal interface or command; feature `setup`) |

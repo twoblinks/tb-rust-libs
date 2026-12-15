@@ -1,0 +1,44 @@
+[package]
+name = "sts-verify"
+description = "Verify tokens of the twoblinks STS and resolve the policies they name"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+# Only what a service that accepts STS tokens needs: no storage, no web
+# server, no signing. The STS builds on it. The checks of a token are
+# sts-check's; this crate adds fetching and caching the keys.
+#
+# jsonwebtoken comes without a backend: a service that uses this crate puts
+# jsonwebtoken with exactly one (rust_crypto or aws_lc_rs) in its own
+# [dependencies]. Not only in [dev-dependencies]: its tests would pass and its
+# binary would panic on every token.
+[dependencies]
+base32.workspace = true
+blake3.workspace = true
+jsonwebtoken = { workspace = true, features = ["use_pem"] }
+rand.workspace = true
+reqwest = { workspace = true, features = ["json", "form"] }
+rustls = { workspace = true, features = ["tls12", "logging"] }
+secrecy = { workspace = true, features = ["serde"] }
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+serde_json_canonicalizer.workspace = true
+sts-check.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["sync"] }
+tracing.workspace = true
+webpki-root-certs.workspace = true
+
+[dev-dependencies]
+axum = { workspace = true, features = ["http1", "tokio", "form", "json"] }
+# A backend for the tests; services that use this crate choose their own.
+# rust_crypto, as tb-rauthy-login's: the workspace's builds unify the
+# features, and with both backends jsonwebtoken panics.
+jsonwebtoken = { workspace = true, features = ["use_pem", "rust_crypto"] }
+tokio = { workspace = true, features = ["macros", "net", "rt-multi-thread"] }
+
+[lints]
+workspace = true

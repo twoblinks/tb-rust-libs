@@ -12,6 +12,11 @@ Small Rust libraries for services and desktop programs, each a crate in
 - `tb-logging`: a service sets up tracing with it (`tb_logging::init!()`),
   not with tracing-subscriber's layers of its own; tests keep their own
   subscribers.
+- `sts-verify`, `sts-check`: jsonwebtoken without a backend; a program
+  that uses them names exactly one in its own `[dependencies]`. Behaviour
+  that services rely on (what a token must carry, the identifiers'
+  formats, the policies' canonical form) does not change without a
+  migration.
 - `tb-retry`: failures that are expected for a while (a new pod that
   cannot reach a database yet) are INFO; ERROR only once retries run out
   or have gone on for longer than expected.
