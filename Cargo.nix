@@ -456,7 +456,8 @@ rec {
     #   but with additional information which is used during dependency/feature resolution.
     # * `resolvedDependencies`: the selected default features reported by cargo - only included for debugging.
     # * `devDependencies` as of now not used by `buildRustCrate` but used to
-    #   inject test dependencies into the build
+    #   inject test dependencies into the build (only for the root crate and
+    #   workspace members)
 
     crates = {
       "aho-corasick" = rec {
@@ -465,7 +466,6 @@ rec {
         edition = "2021";
         readme = "README.md";
         sha256 = "1fhjkp2nbs7gg4y1b68hpc8028rpax8aiscfh9b60q78m4pn90n9";
-        libName = "aho_corasick";
         authors = [ "Andrew Gallant <jamslam@gmail.com>" ];
         dependencies = [
           {
@@ -493,7 +493,6 @@ rec {
         readme = "README.md";
         sha256 = "0rqn5iga1hlv2lm8xzav1zhar46jb4dvx89i6kfv93kb53maxxl2";
         procMacro = true;
-        libName = "async_trait";
         authors = [ "David Tolnay <dtolnay@gmail.com>" ];
         dependencies = [
           {
@@ -526,7 +525,6 @@ rec {
         edition = "2018";
         readme = "README.md";
         sha256 = "1h5av1lw56m0jf0fd3bchxq8a30xv0b4wv8s4zkp4s0i7mfvs18m";
-        libName = "atomic_waker";
         authors = [
           "Stjepan Glavina <stjepang@gmail.com>"
           "Contributors to futures-rs"
@@ -551,7 +549,6 @@ rec {
         links = "aws_lc_rs_1_20_0_sys";
         readme = "README.md";
         sha256 = "1a3vnvhyqz2nhgizx5rwqfp1j5542lbri2l5f7dgdiyx4a3xrfrd";
-        libName = "aws_lc_rs";
         authors = [ "AWS-LibCrypto" ];
         dependencies = [
           {
@@ -605,7 +602,6 @@ rec {
         readme = "README.md";
         sha256 = "0qr51r7lcqbbrqjvawyrj3gxa7l9ggb4yrlf0g6hdj7f2dg9bv42";
         build = "builder/main.rs";
-        libName = "aws_lc_sys";
         authors = [ "AWS-LC" ];
         buildDependencies = [
           {
@@ -776,47 +772,6 @@ rec {
             packageId = "tower-service";
           }
         ];
-        devDependencies = [
-          {
-            name = "hyper";
-            packageId = "hyper";
-            features = [ "client" ];
-          }
-          {
-            name = "serde_json";
-            packageId = "serde_json";
-            features = [ "raw_value" ];
-          }
-          {
-            name = "tokio";
-            packageId = "tokio";
-            rename = "tokio";
-            features = [
-              "macros"
-              "rt"
-              "rt-multi-thread"
-              "net"
-              "test-util"
-            ];
-          }
-          {
-            name = "tokio-tungstenite";
-            packageId = "tokio-tungstenite";
-          }
-          {
-            name = "tower";
-            packageId = "tower";
-            rename = "tower";
-            features = [
-              "util"
-              "timeout"
-              "limit"
-              "load-shed"
-              "steer"
-              "filter"
-            ];
-          }
-        ];
         features = {
           "__private" = [
             "tokio"
@@ -901,7 +856,6 @@ rec {
         edition = "2021";
         readme = "README.md";
         sha256 = "1lcjhxysnbc64rh21ag9m9fpiryd1iwcdh9mwxz1yadiswqqziq8";
-        libName = "axum_core";
         dependencies = [
           {
             name = "bytes";
@@ -1049,7 +1003,6 @@ rec {
         edition = "2018";
         readme = "README.md";
         sha256 = "0w9sa2ypmrsqqvc20nhwr75wbb5cjr4kkyhpjm1z1lv2kdicfy1h";
-        libName = "block_buffer";
         authors = [ "RustCrypto Developers" ];
         dependencies = [
           {
@@ -1065,7 +1018,6 @@ rec {
         edition = "2024";
         readme = "README.md";
         sha256 = "1myzf1ngq2j8awk0l42f02xf5pfwni1r6nkrzq3aci0br5q35xxh";
-        libName = "block_buffer";
         authors = [ "RustCrypto Developers" ];
         dependencies = [
           {
@@ -1180,7 +1132,6 @@ rec {
         edition = "2018";
         readme = "README.md";
         sha256 = "0026j56901nzjraap3da0a8njw42j66zcxnn6s2s9aa5bcblhxjf";
-        libName = "cfg_if";
         authors = [ "Alex Crichton <alex@alexcrichton.com>" ];
         features = {
           "core" = [ "dep:core" ];
@@ -1266,12 +1217,6 @@ rec {
             usesDefaultFeatures = false;
           }
         ];
-        devDependencies = [
-          {
-            name = "bytes";
-            packageId = "bytes";
-          }
-        ];
         features = {
           "bytes" = [ "dep:bytes" ];
           "bytes_05" = [ "dep:bytes_05" ];
@@ -1332,7 +1277,6 @@ rec {
         edition = "2024";
         readme = "README.md";
         sha256 = "16is3l224m0m7lc2zqhmnfhv8mljkv1274v8k6hj32imhjld95dy";
-        libName = "const_oid";
         authors = [ "RustCrypto Developers" ];
         features = {
           "arbitrary" = [ "dep:arbitrary" ];
@@ -1343,7 +1287,6 @@ rec {
         version = "0.10.1";
         edition = "2021";
         sha256 = "1xjns6dqf36rni2x9f47b65grxwdm20kwdg9lhmzdrrkwadcv9mj";
-        libName = "core_foundation";
         authors = [ "The Servo Project Developers" ];
         dependencies = [
           {
@@ -1373,7 +1316,6 @@ rec {
         version = "0.8.7";
         edition = "2018";
         sha256 = "12w8j73lazxmr1z0h98hf3z623kl8ms7g07jch7n4p8f9nwlhdkp";
-        libName = "core_foundation_sys";
         authors = [ "The Servo Project Developers" ];
         features = {
           "default" = [ "link" ];
@@ -1482,7 +1424,6 @@ rec {
         edition = "2021";
         readme = "README.md";
         sha256 = "1wcy7y77hw7z5m140114iqxb90gsq062djd9zpkndisvgcrcrc4q";
-        libName = "crossbeam_channel";
         dependencies = [
           {
             name = "crossbeam-utils";
@@ -1505,7 +1446,6 @@ rec {
         edition = "2021";
         readme = "README.md";
         sha256 = "1ilan2nw7fvka8hki80fr57a5dgd4mvcsvwq60437j6yvlwyw7m3";
-        libName = "crossbeam_utils";
         features = {
           "default" = [ "std" ];
           "loom" = [ "dep:loom" ];
@@ -1518,7 +1458,6 @@ rec {
         edition = "2024";
         readme = "README.md";
         sha256 = "1pbxsjyx6qwai9adk81121xv1lyg1l27wh6db5hx5gyx4fvxq3f2";
-        libName = "crypto_bigint";
         authors = [ "RustCrypto Developers" ];
         dependencies = [
           {
@@ -1570,12 +1509,6 @@ rec {
             usesDefaultFeatures = false;
           }
         ];
-        devDependencies = [
-          {
-            name = "rand_core";
-            packageId = "rand_core 0.10.1";
-          }
-        ];
         features = {
           "alloc" = [ "serdect?/alloc" ];
           "default" = [ "rand_core" ];
@@ -1613,7 +1546,6 @@ rec {
         edition = "2018";
         readme = "README.md";
         sha256 = "02nn2rhfy7kvdkdjl457q2z0mklcvj9h662xrq6dzhfialh2kj3q";
-        libName = "crypto_common";
         authors = [ "RustCrypto Developers" ];
         dependencies = [
           {
@@ -1638,7 +1570,6 @@ rec {
         edition = "2024";
         readme = "README.md";
         sha256 = "0lql5wjlrjkd3r0w32rwbgqfmgg84ms3h65ldnlckmkc3nb4qvnf";
-        libName = "crypto_common";
         authors = [ "RustCrypto Developers" ];
         dependencies = [
           {
@@ -1676,7 +1607,6 @@ rec {
         edition = "2024";
         readme = "README.md";
         sha256 = "13ygy2rrp7dicc4lmj01744y8hfjhfyr99pa9ymbp7n674daacrn";
-        libName = "crypto_primes";
         dependencies = [
           {
             name = "crypto-bigint";
@@ -1688,14 +1618,6 @@ rec {
             name = "rand_core";
             packageId = "rand_core 0.10.1";
             usesDefaultFeatures = false;
-          }
-        ];
-        devDependencies = [
-          {
-            name = "crypto-bigint";
-            packageId = "crypto-bigint";
-            usesDefaultFeatures = false;
-            features = [ "alloc" ];
           }
         ];
         features = {
@@ -1746,7 +1668,6 @@ rec {
         edition = "2024";
         readme = "README.md";
         sha256 = "0vsizwph4h6ysh5w5fkz064syiqm9yfymx8cmijys9knkddamhcl";
-        libName = "curve25519_dalek";
         authors = [
           "Isis Lovecruft <isis@patternsinthevoid.net>"
           "Henry de Valence <hdevalence@hdevalence.ca>"
@@ -1838,7 +1759,6 @@ rec {
         readme = "README.md";
         sha256 = "1cry71xxrr0mcy5my3fb502cwfxy6822k4pm19cwrilrg7hq4s7l";
         procMacro = true;
-        libName = "curve25519_dalek_derive";
         dependencies = [
           {
             name = "proc-macro2";
@@ -1862,7 +1782,6 @@ rec {
         edition = "2018";
         readme = "README.md";
         sha256 = "01hzn6jwv19320gvk85vvvay5ljhx12srvicz292fvpl3mas90s5";
-        libName = "data_encoding";
         features = {
           "default" = [ "std" ];
           "std" = [ "alloc" ];
@@ -1891,18 +1810,6 @@ rec {
             features = [ "sync" ];
           }
         ];
-        devDependencies = [
-          {
-            name = "tokio";
-            packageId = "tokio";
-            features = [
-              "macros"
-              "rt"
-              "rt-multi-thread"
-              "time"
-            ];
-          }
-        ];
         features = {
           "default" = [
             "managed"
@@ -1921,7 +1828,6 @@ rec {
         edition = "2024";
         readme = "README.md";
         sha256 = "1bibxhdq77r8kgs56xrgn8jp3rz4rv3kq2aiimxg72yxn4gzcmr6";
-        libName = "deadpool_runtime";
         authors = [ "Michael P. Jung <michael.jung@terreon.de>" ];
         features = {
           "async-std_1" = [ "dep:async-std_1" ];
@@ -1966,7 +1872,6 @@ rec {
         readme = "README.md";
         sha256 = "0rl3dlnl8lc4dqzdnr6q0vrpjz3qmdca5641334rbi4rpmbb02w4";
         procMacro = true;
-        libName = "defmt_macros";
         authors = [ "The Knurling-rs developers" ];
         dependencies = [
           {
@@ -1999,7 +1904,6 @@ rec {
         edition = "2021";
         readme = "README.md";
         sha256 = "1849z1vp502s77sip4wzj6jimjl6x5vr7b2ivp2mds1dzdlqz5bi";
-        libName = "defmt_parser";
         authors = [ "The Knurling-rs developers" ];
         dependencies = [
           {
@@ -2221,7 +2125,6 @@ rec {
         edition = "2015";
         readme = "README.md";
         sha256 = "1aqzpgq6ampza6v012gm2dppx9k35cdycbj54808ksbys9k366p0";
-        libName = "dirs_sys";
         authors = [ "Simon Ochsenreither <simon@ochsenreither.de>" ];
         dependencies = [
           {
@@ -2337,14 +2240,6 @@ rec {
             usesDefaultFeatures = false;
           }
         ];
-        devDependencies = [
-          {
-            name = "elliptic-curve";
-            packageId = "elliptic-curve";
-            usesDefaultFeatures = false;
-            features = [ "dev" ];
-          }
-        ];
         features = {
           "algorithm" = [
             "dep:rfc6979"
@@ -2445,7 +2340,6 @@ rec {
         edition = "2024";
         readme = "README.md";
         sha256 = "1pi598aab0y6j4bah68wf6rgmgqf0lfpfysszqxsp40jpyia3fkf";
-        libName = "ed25519_dalek";
         authors = [
           "isis lovecruft <isis@patternsinthevoid.net>"
           "Tony Arcieri <bascule@gmail.com>"
@@ -2478,17 +2372,6 @@ rec {
             packageId = "zeroize";
             optional = true;
             usesDefaultFeatures = false;
-          }
-        ];
-        devDependencies = [
-          {
-            name = "curve25519-dalek";
-            packageId = "curve25519-dalek";
-            usesDefaultFeatures = false;
-            features = [
-              "digest"
-              "rand_core"
-            ];
           }
         ];
         features = {
@@ -2547,7 +2430,6 @@ rec {
         edition = "2024";
         readme = "README.md";
         sha256 = "0z4wbskrlrv590040zv9kv6dac1skvb6rbw9fcsa4x4dw7kkf3wh";
-        libName = "elliptic_curve";
         authors = [ "RustCrypto Developers" ];
         dependencies = [
           {
@@ -2719,7 +2601,6 @@ rec {
         edition = "2018";
         readme = "README.md";
         sha256 = "1xq759lsr8gqss7hva42azn3whgrbrs2sd9xpn92c5ickxm1fhs4";
-        libName = "fallible_iterator";
         authors = [ "Steven Fackler <sfackler@gmail.com>" ];
         features = {
           "default" = [ "std" ];
@@ -2778,7 +2659,6 @@ rec {
         edition = "2021";
         readme = "README.md";
         sha256 = "094z20x40qws7ca8khvjqssiajf5sy1b1cgdwqd0cl6kvlr1xkb4";
-        libName = "fiat_crypto";
         authors = [ "Fiat Crypto library authors <jgross@mit.edu>" ];
         features = {
           "default" = [ "std" ];
@@ -2790,7 +2670,6 @@ rec {
         edition = "2021";
         readme = "README.md";
         sha256 = "1hb0246jmyc8dd4baa85cg7mm9l7fq6xlv320jhsfjcbpjjqbpsb";
-        libName = "find_msvc_tools";
 
       };
       "form_urlencoded" = rec {
@@ -2936,7 +2815,6 @@ rec {
         edition = "2018";
         readme = "README.md";
         sha256 = "1i4kwcanpaphn1ax62ci3nx176kglxqx0gnhzqpqdr1rkpbf7ydi";
-        libName = "futures_channel";
         dependencies = [
           {
             name = "futures-core";
@@ -2974,7 +2852,6 @@ rec {
         edition = "2018";
         readme = "README.md";
         sha256 = "0pjgv4fx0np6hrs5sz5a2phabwv0z70yr51v03injbi44bjrkmlj";
-        libName = "futures_core";
         features = {
           "default" = [ "std" ];
           "portable-atomic" = [ "dep:portable-atomic" ];
@@ -2992,7 +2869,6 @@ rec {
         edition = "2018";
         readme = "README.md";
         sha256 = "0cjl3y7jgg60wwb96ikxj23r6q91ylvx8v675yychv1w3b7lf6q3";
-        libName = "futures_executor";
         dependencies = [
           {
             name = "futures-core";
@@ -3027,7 +2903,6 @@ rec {
         edition = "2018";
         readme = "README.md";
         sha256 = "1v9z6wj92ra18kpv0xig21hgpzrvcwmcr8fszyzh64yyay0zmh2k";
-        libName = "futures_io";
         features = {
           "default" = [ "std" ];
         };
@@ -3039,7 +2914,6 @@ rec {
         edition = "2018";
         sha256 = "0i0czvcvsqq4hrccibq2f23004si5z34zjwdxfmqhlrmm15nbfcz";
         procMacro = true;
-        libName = "futures_macro";
         dependencies = [
           {
             name = "proc-macro2";
@@ -3063,7 +2937,6 @@ rec {
         edition = "2018";
         readme = "README.md";
         sha256 = "07cfvrgc3vxk6sw5g8a8dnrm1mzg6d5mwy08ywa1sgyhyxml4i0r";
-        libName = "futures_sink";
         features = {
           "default" = [ "std" ];
           "std" = [ "alloc" ];
@@ -3080,7 +2953,6 @@ rec {
         edition = "2018";
         readme = "README.md";
         sha256 = "1zfilqs8nwlfqz4prk7ihvpp5avvzins87ibzlxzq5fhs7ipshfd";
-        libName = "futures_task";
         features = {
           "default" = [ "std" ];
           "std" = [ "alloc" ];
@@ -3096,7 +2968,6 @@ rec {
         edition = "2018";
         readme = "README.md";
         sha256 = "1g3r9ghzq7c2fh34lis43i72xavk9p84npgfwgb5vfpqcwjajl0d";
-        libName = "futures_util";
         dependencies = [
           {
             name = "futures-channel";
@@ -3241,7 +3112,6 @@ rec {
         edition = "2015";
         readme = "README.md";
         sha256 = "16lyyrzrljfq424c3n8kfwkqihlimmsg5nhshbbp48np3yjrqr45";
-        libName = "generic_array";
         authors = [
           "Bartłomiej Kamiński <fizyk20@gmail.com>"
           "Aaron Trent <novacrazy@gmail.com>"
@@ -3736,13 +3606,6 @@ rec {
             features = [ "mac" ];
           }
         ];
-        devDependencies = [
-          {
-            name = "digest";
-            packageId = "digest 0.11.3";
-            features = [ "dev" ];
-          }
-        ];
         features = {
           "zeroize" = [ "digest/zeroize" ];
         };
@@ -3783,7 +3646,6 @@ rec {
         edition = "2018";
         readme = "README.md";
         sha256 = "0b5wj0rdj8p03k20q8x0jy249amg2db919fnmh7zcrgf2clqyana";
-        libName = "http_body";
         authors = [
           "Carl Lerche <me@carllerche.com>"
           "Lucio Franco <luciofranco14@gmail.com>"
@@ -3807,7 +3669,6 @@ rec {
         edition = "2018";
         readme = "README.md";
         sha256 = "07773iilap808wjp6vywlq15zkgwnswqzrv270zxvg2z9biry5i3";
-        libName = "http_body_util";
         authors = [
           "Carl Lerche <me@carllerche.com>"
           "Lucio Franco <luciofranco14@gmail.com>"
@@ -3873,7 +3734,6 @@ rec {
         edition = "2024";
         readme = "README.md";
         sha256 = "129a0wbr6pj1197zdc7m1j8ndwdk4nisaxn9np4c58mq515vbnmx";
-        libName = "hybrid_array";
         authors = [ "RustCrypto Developers" ];
         dependencies = [
           {
@@ -3980,28 +3840,6 @@ rec {
             optional = true;
           }
         ];
-        devDependencies = [
-          {
-            name = "pin-project-lite";
-            packageId = "pin-project-lite";
-          }
-          {
-            name = "tokio";
-            packageId = "tokio";
-            features = [
-              "fs"
-              "macros"
-              "net"
-              "io-std"
-              "io-util"
-              "rt"
-              "rt-multi-thread"
-              "sync"
-              "time"
-              "test-util"
-            ];
-          }
-        ];
         features = {
           "client" = [
             "dep:want"
@@ -4051,7 +3889,6 @@ rec {
         edition = "2021";
         readme = "README.md";
         sha256 = "0lvz2bxpphyxmkws5ysfnydvsd0q4smbwgy254g92irjf1afda6z";
-        libName = "hyper_rustls";
         dependencies = [
           {
             name = "http";
@@ -4088,30 +3925,6 @@ rec {
           {
             name = "tower-service";
             packageId = "tower-service";
-          }
-        ];
-        devDependencies = [
-          {
-            name = "hyper-util";
-            packageId = "hyper-util";
-            usesDefaultFeatures = false;
-            features = [ "server-auto" ];
-          }
-          {
-            name = "rustls";
-            packageId = "rustls";
-            usesDefaultFeatures = false;
-            features = [ "tls12" ];
-          }
-          {
-            name = "tokio";
-            packageId = "tokio";
-            features = [
-              "io-std"
-              "macros"
-              "net"
-              "rt-multi-thread"
-            ];
           }
         ];
         features = {
@@ -4157,7 +3970,6 @@ rec {
         edition = "2024";
         readme = "README.md";
         sha256 = "12i6iqv84axyf8hc57wq5gqz72c42jdbw7n3m9lgn04697q69bwl";
-        libName = "hyper_util";
         authors = [ "Sean McArthur <sean@seanmonstar.com>" ];
         dependencies = [
           {
@@ -4260,34 +4072,6 @@ rec {
             optional = true;
             usesDefaultFeatures = false;
             features = [ "std" ];
-          }
-        ];
-        devDependencies = [
-          {
-            name = "bytes";
-            packageId = "bytes";
-          }
-          {
-            name = "futures-util";
-            packageId = "futures-util";
-            usesDefaultFeatures = false;
-            features = [ "alloc" ];
-          }
-          {
-            name = "hyper";
-            packageId = "hyper";
-            features = [ "full" ];
-          }
-          {
-            name = "tokio";
-            packageId = "tokio";
-            features = [
-              "macros"
-              "test-util"
-              "signal"
-              "net"
-              "io-util"
-            ];
           }
         ];
         features = {
@@ -4470,14 +4254,6 @@ rec {
             packageId = "zerovec";
             optional = true;
             usesDefaultFeatures = false;
-          }
-        ];
-        devDependencies = [
-          {
-            name = "litemap";
-            packageId = "litemap";
-            usesDefaultFeatures = false;
-            features = [ "testing" ];
           }
         ];
         features = {
@@ -4967,12 +4743,6 @@ rec {
             usesDefaultFeatures = false;
           }
         ];
-        devDependencies = [
-          {
-            name = "log";
-            packageId = "log";
-          }
-        ];
         features = {
           "alloc" = [
             "jcore/alloc"
@@ -5047,7 +4817,6 @@ rec {
         edition = "2021";
         readme = "README.md";
         sha256 = "06rc38qrwph31vvdzixqvyfrb8myykijsf9yifdh35z5j81bi6g5";
-        libName = "jiff_core";
         authors = [ "Andrew Gallant <jamslam@gmail.com>" ];
         dependencies = [
           {
@@ -5087,7 +4856,6 @@ rec {
         readme = "README.md";
         sha256 = "1fpiakx7mcjapb2q0mqqin7xw6v0ahw7wycd8fy58wyl8xsszcf7";
         procMacro = true;
-        libName = "jiff_static";
         authors = [ "Andrew Gallant <jamslam@gmail.com>" ];
         dependencies = [
           {
@@ -5177,7 +4945,6 @@ rec {
         readme = "README.md";
         sha256 = "18v02mcn5c7mb2yw6r930xg6ynsn7hwkxv8z2kdhn3qprjn0j0d0";
         procMacro = true;
-        libName = "jni_macros";
         libDoctest = false;
         dependencies = [
           {
@@ -5212,7 +4979,6 @@ rec {
         edition = "2021";
         readme = "README.md";
         sha256 = "1wlahx6f2zhczdjqyn8mk7kshb8x5vsd927sn3lvw41rrf47ldy6";
-        libName = "jni_sys";
         authors = [
           "Steven Fackler <sfackler@gmail.com>"
           "Robert Bragg <robert@sixbynine.org>"
@@ -5232,7 +4998,6 @@ rec {
         readme = "README.md";
         sha256 = "0r32gbabrak15a7p487765b5wc0jcna2yv88mk6m1zjqyi1bkh1q";
         procMacro = true;
-        libName = "jni_sys_macros";
         authors = [ "Robert Bragg <robert@sixbynine.org>" ];
         dependencies = [
           {
@@ -5275,7 +5040,6 @@ rec {
         edition = "2021";
         readme = "README.md";
         sha256 = "0fjdb084avbdxqb6n14lzszwn91wg88npasfym7bz2q9ahhrvh4d";
-        libName = "js_sys";
         libDoctest = false;
         authors = [ "The wasm-bindgen Developers" ];
         dependencies = [
@@ -5406,17 +5170,6 @@ rec {
             name = "zeroize";
             packageId = "zeroize";
             features = [ "derive" ];
-          }
-        ];
-        devDependencies = [
-          {
-            name = "ed25519-dalek";
-            packageId = "ed25519-dalek";
-            features = [
-              "alloc"
-              "pkcs8"
-              "rand_core"
-            ];
           }
         ];
         features = {
@@ -5679,13 +5432,6 @@ rec {
             packageId = "digest 0.11.3";
           }
         ];
-        devDependencies = [
-          {
-            name = "digest";
-            packageId = "digest 0.11.3";
-            features = [ "dev" ];
-          }
-        ];
         features = {
           "alloc" = [ "digest/alloc" ];
           "default" = [
@@ -5796,7 +5542,6 @@ rec {
         edition = "2021";
         readme = "README.md";
         sha256 = "1ra088d885lbd21q1bxgpqdlk1zlndblmarn948jz2a40xsbjmvr";
-        libName = "nu_ansi_term";
         authors = [
           "ogham@bsago.me"
           "Ryan Scheel (Havvy) <ryan.havvy@gmail.com>"
@@ -5833,7 +5578,6 @@ rec {
         edition = "2021";
         readme = "README.md";
         sha256 = "0ry3xjal8f5xhdinani268ci13h14mf7j4w0y1gflfzhw3knk7n8";
-        libName = "num_bigint";
         authors = [ "The Rust Project Developers" ];
         dependencies = [
           {
@@ -5867,7 +5611,6 @@ rec {
         edition = "2021";
         readme = "README.md";
         sha256 = "0hg4f9bwmy7cwpxdkm165dmkfc8jhkkayci234jsmi5ssb33j5sj";
-        libName = "num_conv";
         authors = [ "Jacob Pratt <jacob@jhpratt.dev>" ];
 
       };
@@ -5877,7 +5620,6 @@ rec {
         edition = "2018";
         readme = "README.md";
         sha256 = "02z1p3azy6p10n99skrab4a6hhfd4amf2i9gm8sxqd1p9dfxkqkw";
-        libName = "num_integer";
         authors = [ "The Rust Project Developers" ];
         dependencies = [
           {
@@ -5899,7 +5641,6 @@ rec {
         edition = "2021";
         readme = "README.md";
         sha256 = "0h984rhdkkqd4ny9cif7y2azl3xdfb7768hb9irhpsch4q3gq787";
-        libName = "num_traits";
         authors = [ "The Rust Project Developers" ];
         buildDependencies = [
           {
@@ -5919,7 +5660,6 @@ rec {
         edition = "2021";
         readme = "README.md";
         sha256 = "0dnmg7606n4zifyjw4ff554xvjmi256cs8fpgpdmr91gckc0s61a";
-        libName = "objc2_core_foundation";
         dependencies = [
           {
             name = "bitflags";
@@ -6023,7 +5763,6 @@ rec {
         edition = "2021";
         readme = "README.md";
         sha256 = "15m39m325yhkjpcagcygbv3qx19vr4ym4kdqramwqm6src8vs5kj";
-        libName = "objc2_system_configuration";
         dependencies = [
           {
             name = "objc2-core-foundation";
@@ -6143,7 +5882,6 @@ rec {
         edition = "2021";
         readme = "README.md";
         sha256 = "1c90103d6q2qqf2ihgd9dxhczi8kk97bg52fnzb2y4sl2x0nn0vy";
-        libName = "openssl_probe";
         authors = [ "Alex Crichton <alex@alexcrichton.com>" ];
 
       };
@@ -6153,7 +5891,6 @@ rec {
         edition = "2015";
         readme = "README.md";
         sha256 = "0zbf7cx8ib99frnlanpyikm1bx8qn8x602sw1n7bg6p9x94lyx04";
-        libName = "option_ext";
         authors = [ "Simon Ochsenreither <simon@ochsenreither.de>" ];
 
       };
@@ -6194,24 +5931,6 @@ rec {
             packageId = "sha2 0.11.3";
             optional = true;
             usesDefaultFeatures = false;
-          }
-        ];
-        devDependencies = [
-          {
-            name = "ecdsa";
-            packageId = "ecdsa";
-            rename = "ecdsa-core";
-            usesDefaultFeatures = false;
-            features = [ "dev" ];
-          }
-          {
-            name = "primefield";
-            packageId = "primefield";
-          }
-          {
-            name = "primeorder";
-            packageId = "primeorder";
-            features = [ "dev" ];
           }
         ];
         features = {
@@ -6350,20 +6069,6 @@ rec {
             packageId = "sha2 0.11.3";
             optional = true;
             usesDefaultFeatures = false;
-          }
-        ];
-        devDependencies = [
-          {
-            name = "ecdsa";
-            packageId = "ecdsa";
-            rename = "ecdsa-core";
-            usesDefaultFeatures = false;
-            features = [ "dev" ];
-          }
-          {
-            name = "primeorder";
-            packageId = "primeorder";
-            features = [ "dev" ];
           }
         ];
         features = {
@@ -6571,7 +6276,6 @@ rec {
         edition = "2024";
         readme = "README.md";
         sha256 = "1nck8ig71axy21lsick2f9vcw7329mlx2hs88d382wz7w0im8c56";
-        libName = "pem_rfc7468";
         authors = [ "RustCrypto Developers" ];
         dependencies = [
           {
@@ -6593,7 +6297,6 @@ rec {
         version = "2.3.2";
         edition = "2018";
         sha256 = "083jv1ai930azvawz2khv7w73xh8mnylk7i578cifndjn5y64kwv";
-        libName = "percent_encoding";
         authors = [ "The rust-url developers" ];
         features = {
           "default" = [ "std" ];
@@ -6674,7 +6377,6 @@ rec {
         edition = "2018";
         readme = "README.md";
         sha256 = "1zhg936sbx39c5mxhs1y9b2xdg3wd2bfxmzzyb9and0v0bawh87i";
-        libName = "pin_project_lite";
 
       };
       "pkcs1" = rec {
@@ -6790,7 +6492,6 @@ rec {
         edition = "2021";
         readme = "README.md";
         sha256 = "0j05h08nzg0q8rf6lzw7nry0b7kn7x97vc9n4hwrl52fqzxn9d7n";
-        libName = "pkg_config";
         authors = [ "Alex Crichton <alex@alexcrichton.com>" ];
 
       };
@@ -6800,7 +6501,6 @@ rec {
         edition = "2018";
         readme = "README.md";
         sha256 = "11csag858ndk5w4yz17h91vy53ynh67r2903gwwdn2cnilzbdj05";
-        libName = "portable_atomic";
         features = {
           "critical-section" = [ "dep:critical-section" ];
           "default" = [ "fallback" ];
@@ -6814,7 +6514,6 @@ rec {
         edition = "2018";
         readme = "README.md";
         sha256 = "059729m166s1ccvqfyj6lv0wz5kr4qh6yb2gphf3mk5yyfvkxaqh";
-        libName = "portable_atomic_util";
         dependencies = [
           {
             name = "portable-atomic";
@@ -6836,7 +6535,6 @@ rec {
         edition = "2024";
         readme = "README.md";
         sha256 = "1q3c8qchgaqrvbldiq2csvydb3w5gk2jdydz214rz9y74mippyk6";
-        libName = "postgres_protocol";
         authors = [ "Steven Fackler <sfackler@gmail.com>" ];
         dependencies = [
           {
@@ -6893,7 +6591,6 @@ rec {
         edition = "2024";
         readme = "README.md";
         sha256 = "023aafhnmkz96c6g1mcsknpbvywln7wb5vjsk3wrs71kr0mas0ir";
-        libName = "postgres_types";
         authors = [ "Steven Fackler <sfackler@gmail.com>" ];
         dependencies = [
           {
@@ -7011,7 +6708,6 @@ rec {
         version = "0.2.21";
         edition = "2021";
         sha256 = "1abxx6qz5qnd43br1dd9b2savpihzjza8gb4fbzdql1gxp2f7sl5";
-        libName = "ppv_lite86";
         authors = [ "The CryptoCorrosion Contributors" ];
         dependencies = [
           {
@@ -7149,7 +6845,6 @@ rec {
         edition = "2021";
         readme = "README.md";
         sha256 = "1nb6ly8kp65f724kj73ippc7lvydss24sm2vagk6qpklpg4pwplq";
-        libName = "proc_macro2";
         authors = [
           "David Tolnay <dtolnay@gmail.com>"
           "Alex Crichton <alex@alexcrichton.com>"
@@ -7197,7 +6892,6 @@ rec {
         edition = "2018";
         readme = "README.md";
         sha256 = "03sbfm3g7myvzyylff6qaxk4z6fy76yv860yy66jiswc2m6b7kb9";
-        libName = "r_efi";
         features = {
           "core" = [ "dep:core" ];
           "examples" = [ "native" ];
@@ -7210,7 +6904,6 @@ rec {
         edition = "2018";
         readme = "README.md";
         sha256 = "1i3if0m28dp9i3y941qkiprhxbvqj5y7h65sd71kcsg94xxxwplq";
-        libName = "r_efi";
         features = {
           "core" = [ "dep:core" ];
           "rustc-dep-of-std" = [ "core" ];
@@ -7359,13 +7052,6 @@ rec {
             packageId = "rand_core 0.9.5";
           }
         ];
-        devDependencies = [
-          {
-            name = "rand_core";
-            packageId = "rand_core 0.9.5";
-            features = [ "os_rng" ];
-          }
-        ];
         features = {
           "default" = [ "std" ];
           "os_rng" = [ "rand_core/os_rng" ];
@@ -7483,7 +7169,6 @@ rec {
         edition = "2021";
         readme = "README.md";
         sha256 = "0n0i8kyv1lbpvb1i6a5x7mrybaml5q8p680s19m50mzlgpq0xmj1";
-        libName = "regex_automata";
         authors = [
           "The Rust Project Developers"
           "Andrew Gallant <jamslam@gmail.com>"
@@ -7612,7 +7297,6 @@ rec {
         edition = "2021";
         readme = "README.md";
         sha256 = "1xplhpgv7827jixdkhh17y899s8irsh5hwmrrb1y9898d9p080nr";
-        libName = "regex_syntax";
         authors = [
           "The Rust Project Developers"
           "Andrew Gallant <jamslam@gmail.com>"
@@ -8010,112 +7694,6 @@ rec {
             ];
           }
         ];
-        devDependencies = [
-          {
-            name = "futures-util";
-            packageId = "futures-util";
-            usesDefaultFeatures = false;
-            target =
-              { target, features }:
-              (
-                !(
-                  ("wasm32" == target."arch" or null)
-                  && (("unknown" == target."os" or null) || ("none" == target."os" or null))
-                )
-              );
-            features = [
-              "std"
-              "alloc"
-            ];
-          }
-          {
-            name = "hyper";
-            packageId = "hyper";
-            usesDefaultFeatures = false;
-            target =
-              { target, features }:
-              (
-                !(
-                  ("wasm32" == target."arch" or null)
-                  && (("unknown" == target."os" or null) || ("none" == target."os" or null))
-                )
-              );
-            features = [
-              "http1"
-              "http2"
-              "client"
-              "server"
-            ];
-          }
-          {
-            name = "hyper-util";
-            packageId = "hyper-util";
-            target =
-              { target, features }:
-              (
-                !(
-                  ("wasm32" == target."arch" or null)
-                  && (("unknown" == target."os" or null) || ("none" == target."os" or null))
-                )
-              );
-            features = [
-              "http1"
-              "http2"
-              "client"
-              "client-legacy"
-              "server-auto"
-              "server-graceful"
-              "tokio"
-            ];
-          }
-          {
-            name = "serde";
-            packageId = "serde";
-            target =
-              { target, features }:
-              (
-                !(
-                  ("wasm32" == target."arch" or null)
-                  && (("unknown" == target."os" or null) || ("none" == target."os" or null))
-                )
-              );
-            features = [ "derive" ];
-          }
-          {
-            name = "tokio";
-            packageId = "tokio";
-            usesDefaultFeatures = false;
-            target =
-              { target, features }:
-              (
-                !(
-                  ("wasm32" == target."arch" or null)
-                  && (("unknown" == target."os" or null) || ("none" == target."os" or null))
-                )
-              );
-            features = [
-              "macros"
-              "rt-multi-thread"
-            ];
-          }
-          {
-            name = "tower";
-            packageId = "tower";
-            usesDefaultFeatures = false;
-            features = [ "limit" ];
-          }
-          {
-            name = "wasm-bindgen";
-            packageId = "wasm-bindgen";
-            target =
-              { target, features }:
-              (
-                ("wasm32" == target."arch" or null)
-                && (("unknown" == target."os" or null) || ("none" == target."os" or null))
-              );
-            features = [ "serde-serialize" ];
-          }
-        ];
         features = {
           "__native-tls" = [
             "dep:hyper-tls"
@@ -8263,15 +7841,6 @@ rec {
             usesDefaultFeatures = false;
           }
         ];
-        devDependencies = [
-          {
-            name = "crypto-bigint";
-            packageId = "crypto-bigint";
-            rename = "bigint";
-            usesDefaultFeatures = false;
-            features = [ "alloc" ];
-          }
-        ];
 
       };
       "ring" = rec {
@@ -8347,16 +7916,6 @@ rec {
             name = "cc";
             packageId = "cc";
             usesDefaultFeatures = false;
-          }
-        ];
-        devDependencies = [
-          {
-            name = "libc";
-            packageId = "libc";
-            usesDefaultFeatures = false;
-            target =
-              { target, features }:
-              ((target."unix" or false) || (target."windows" or false) || ("wasi" == target."os" or null));
           }
         ];
         features = {
@@ -8475,13 +8034,6 @@ rec {
             name = "zeroize";
             packageId = "zeroize";
             features = [ "alloc" ];
-          }
-        ];
-        devDependencies = [
-          {
-            name = "rand_core";
-            packageId = "rand_core 0.10.1";
-            usesDefaultFeatures = false;
           }
         ];
         features = {
@@ -8637,7 +8189,6 @@ rec {
         edition = "2021";
         readme = "README.md";
         sha256 = "1i5f916arhb4gc5qipmn6d8p81q87fv549xda969i7s6qxfky1sa";
-        libName = "rustls_native_certs";
         dependencies = [
           {
             name = "openssl-probe";
@@ -8669,7 +8220,6 @@ rec {
         edition = "2021";
         readme = "README.md";
         sha256 = "1yv38vs71zaxmmx8cx0w8gm0sgi5yn96bzqw3z3dh1kvvvvkabqh";
-        libName = "rustls_pki_types";
         dependencies = [
           {
             name = "zeroize";
@@ -8696,7 +8246,6 @@ rec {
         edition = "2021";
         readme = "README.md";
         sha256 = "164gb7kn9a8c0yrpqv879wf20z611qcfi4xjzf5qpcg2j5j5hrqi";
-        libName = "rustls_platform_verifier";
         dependencies = [
           {
             name = "core-foundation";
@@ -8811,18 +8360,6 @@ rec {
             ];
           }
         ];
-        devDependencies = [
-          {
-            name = "rustls";
-            packageId = "rustls";
-            usesDefaultFeatures = false;
-            features = [ "aws-lc-rs" ];
-          }
-          {
-            name = "webpki-root-certs";
-            packageId = "webpki-root-certs";
-          }
-        ];
         features = {
           "android_logger" = [ "dep:android_logger" ];
           "base64" = [ "dep:base64" ];
@@ -8844,7 +8381,6 @@ rec {
         version = "0.2.0";
         edition = "2021";
         sha256 = "0pqsbv8656sr3h9jmq0q9848g03irccncywplmc29zs0pk08kipf";
-        libName = "rustls_platform_verifier_android";
 
       };
       "rustls-webpki" = rec {
@@ -8934,7 +8470,6 @@ rec {
         edition = "2018";
         readme = "README.md";
         sha256 = "00h5j1w87dmhnvbv9l8bic3y7xxsnjmssvifw2ayvgx9mb1ivz4k";
-        libName = "same_file";
         authors = [ "Andrew Gallant <jamslam@gmail.com>" ];
         dependencies = [
           {
@@ -9090,7 +8625,6 @@ rec {
         edition = "2024";
         readme = "README.md";
         sha256 = "07fd0j29j8yczb3hd430vwz784lx9knb5xwbvqna1nbkbivvrx5p";
-        libName = "security_framework";
         authors = [
           "Steven Fackler <sfackler@gmail.com>"
           "Kornel <kornel@geekhood.net>"
@@ -9142,7 +8676,6 @@ rec {
         edition = "2021";
         readme = "README.md";
         sha256 = "1qr0w0y9iwvmv3hwg653q1igngnc5b74xcf0679cbv23z0fnkqkc";
-        libName = "security_framework_sys";
         authors = [
           "Steven Fackler <sfackler@gmail.com>"
           "Kornel <kornel@geekhood.net>"
@@ -9238,12 +8771,6 @@ rec {
             target = { target, features }: false;
           }
         ];
-        devDependencies = [
-          {
-            name = "serde_derive";
-            packageId = "serde_derive";
-          }
-        ];
         features = {
           "default" = [
             "std"
@@ -9331,13 +8858,6 @@ rec {
             packageId = "zmij";
           }
         ];
-        devDependencies = [
-          {
-            name = "serde";
-            packageId = "serde";
-            features = [ "derive" ];
-          }
-        ];
         features = {
           "alloc" = [ "serde_core/alloc" ];
           "default" = [ "std" ];
@@ -9381,12 +8901,6 @@ rec {
             packageId = "serde_core";
             usesDefaultFeatures = false;
             features = [ "alloc" ];
-          }
-        ];
-        devDependencies = [
-          {
-            name = "serde";
-            packageId = "serde";
           }
         ];
 
@@ -9469,14 +8983,6 @@ rec {
             usesDefaultFeatures = false;
           }
         ];
-        devDependencies = [
-          {
-            name = "serde";
-            packageId = "serde";
-            usesDefaultFeatures = false;
-            features = [ "derive" ];
-          }
-        ];
         features = {
           "alloc" = [
             "base16ct/alloc"
@@ -9516,13 +9022,6 @@ rec {
             packageId = "digest 0.10.7";
           }
         ];
-        devDependencies = [
-          {
-            name = "digest";
-            packageId = "digest 0.10.7";
-            features = [ "dev" ];
-          }
-        ];
         features = {
           "default" = [ "std" ];
           "oid" = [ "digest/oid" ];
@@ -9559,13 +9058,6 @@ rec {
           {
             name = "digest";
             packageId = "digest 0.10.7";
-          }
-        ];
-        devDependencies = [
-          {
-            name = "digest";
-            packageId = "digest 0.10.7";
-            features = [ "dev" ];
           }
         ];
         features = {
@@ -9609,13 +9101,6 @@ rec {
             packageId = "digest 0.11.3";
           }
         ];
-        devDependencies = [
-          {
-            name = "digest";
-            packageId = "digest 0.11.3";
-            features = [ "dev" ];
-          }
-        ];
         features = {
           "alloc" = [ "digest/alloc" ];
           "default" = [
@@ -9638,7 +9123,6 @@ rec {
         edition = "2018";
         readme = "README.md";
         sha256 = "1xipjr4nqsgw34k7a2cgj9zaasl2ds6jwn89886kww93d32a637l";
-        libName = "sharded_slab";
         authors = [ "Eliza Weisman <eliza@buoyant.io>" ];
         dependencies = [
           {
@@ -9769,19 +9253,6 @@ rec {
               "formatting"
               "macros"
               "parsing"
-            ];
-          }
-        ];
-        devDependencies = [
-          {
-            name = "time";
-            packageId = "time";
-            usesDefaultFeatures = false;
-            features = [
-              "formatting"
-              "macros"
-              "parsing"
-              "quickcheck"
             ];
           }
         ];
@@ -10367,7 +9838,6 @@ rec {
           filter = internal.sourceFilter;
           src = localCrate.src;
         };
-        libName = "tb_duration";
         dependencies = [
           {
             name = "jiff";
@@ -10447,7 +9917,6 @@ rec {
           filter = internal.sourceFilter;
           src = localCrate.src;
         };
-        libName = "tb_guest_net";
         dependencies = [
           {
             name = "axum";
@@ -10574,7 +10043,6 @@ rec {
           filter = internal.sourceFilter;
           src = localCrate.src;
         };
-        libName = "tb_log_files";
         dependencies = [
           {
             name = "dirs";
@@ -10670,7 +10138,6 @@ rec {
           filter = internal.sourceFilter;
           src = localCrate.src;
         };
-        libName = "tb_logging";
         dependencies = [
           {
             name = "percent-encoding";
@@ -10800,7 +10267,6 @@ rec {
           filter = internal.sourceFilter;
           src = localCrate.src;
         };
-        libName = "tb_rauthy_login";
         dependencies = [
           {
             name = "base64";
@@ -10964,7 +10430,6 @@ rec {
           filter = internal.sourceFilter;
           src = localCrate.src;
         };
-        libName = "tb_retry";
         dependencies = [
           {
             name = "deadpool";
@@ -11080,7 +10545,6 @@ rec {
         edition = "2021";
         sha256 = "0945n8agp7kg6n6b35yyjb4g5xv2q22vrw15h6jj1nw76a99flgy";
         procMacro = true;
-        libName = "thiserror_impl";
         authors = [ "David Tolnay <dtolnay@gmail.com>" ];
         dependencies = [
           {
@@ -11154,16 +10618,6 @@ rec {
             optional = true;
           }
         ];
-        devDependencies = [
-          {
-            name = "num-conv";
-            packageId = "num-conv";
-          }
-          {
-            name = "time-macros";
-            packageId = "time-macros";
-          }
-        ];
         features = {
           "alloc" = [ "serde_core?/alloc" ];
           "default" = [ "std" ];
@@ -11235,7 +10689,6 @@ rec {
         version = "0.1.9";
         edition = "2024";
         sha256 = "028ix0ax7ixp1h1k5zsqwgw85w6y1q32irslma7ci6ddd5kr074y";
-        libName = "time_core";
         authors = [
           "Jacob Pratt <open-source@jhpratt.dev>"
           "Time contributors"
@@ -11249,7 +10702,6 @@ rec {
         edition = "2024";
         sha256 = "11gdd3b81mj8i0h114qfjjzm8j2rz2mhr9byr0ksjbldli196s3y";
         procMacro = true;
-        libName = "time_macros";
         authors = [
           "Jacob Pratt <open-source@jhpratt.dev>"
           "Time contributors"
@@ -11413,27 +10865,6 @@ rec {
             target = { target, features }: (target."windows" or false);
           }
         ];
-        devDependencies = [
-          {
-            name = "libc";
-            packageId = "libc";
-            target = { target, features }: (target."unix" or false);
-          }
-          {
-            name = "socket2";
-            packageId = "socket2";
-            target = { target, features }: (!(builtins.elem "wasm" target."family"));
-          }
-          {
-            name = "windows-sys";
-            packageId = "windows-sys 0.61.2";
-            target = { target, features }: (target."windows" or false);
-            features = [
-              "Win32_Foundation"
-              "Win32_Security_Authorization"
-            ];
-          }
-        ];
         features = {
           "bytes" = [ "dep:bytes" ];
           "default" = [ ];
@@ -11534,7 +10965,6 @@ rec {
         readme = "README.md";
         sha256 = "03kvy2r5gr4zccm4vdx8vvv3q69kbjc1b006rs11aibz74m3lxvq";
         procMacro = true;
-        libName = "tokio_macros";
         authors = [ "Tokio Contributors <team@tokio.rs>" ];
         dependencies = [
           {
@@ -11559,7 +10989,6 @@ rec {
         edition = "2024";
         readme = "README.md";
         sha256 = "0sfgl8riwdf1shwxys1ahxlmgqdg03kw01227jxkdwvqy8vbwapy";
-        libName = "tokio_postgres";
         authors = [ "Steven Fackler <sfackler@gmail.com>" ];
         dependencies = [
           {
@@ -11644,25 +11073,6 @@ rec {
             packageId = "whoami";
           }
         ];
-        devDependencies = [
-          {
-            name = "futures-util";
-            packageId = "futures-util";
-            usesDefaultFeatures = false;
-            features = [ "async-await-macro" ];
-          }
-          {
-            name = "tokio";
-            packageId = "tokio";
-            features = [
-              "macros"
-              "net"
-              "rt"
-              "rt-multi-thread"
-              "time"
-            ];
-          }
-        ];
         features = {
           "array-impls" = [ "postgres-types/array-impls" ];
           "default" = [ "runtime" ];
@@ -11703,7 +11113,6 @@ rec {
         edition = "2021";
         readme = "README.md";
         sha256 = "1nq5s413p6hkwrgjrpag1gi2mnjajpbszqhmhbpnkmfdq9w2dk69";
-        libName = "tokio_rustls";
         dependencies = [
           {
             name = "rustls";
@@ -11714,13 +11123,6 @@ rec {
           {
             name = "tokio";
             packageId = "tokio";
-          }
-        ];
-        devDependencies = [
-          {
-            name = "tokio";
-            packageId = "tokio";
-            features = [ "full" ];
           }
         ];
         features = {
@@ -11746,7 +11148,6 @@ rec {
         edition = "2018";
         readme = "README.md";
         sha256 = "0p4i0a9fwhn92y4ybc0z75pc8hn2hjjgnlymminqb1c5h9ga0wlg";
-        libName = "tokio_tungstenite";
         authors = [
           "Daniel Abramov <dabramov@snapview.de>"
           "Alexey Galakhov <agalakhov@snapview.de>"
@@ -11775,20 +11176,6 @@ rec {
             name = "tungstenite";
             packageId = "tungstenite";
             usesDefaultFeatures = false;
-          }
-        ];
-        devDependencies = [
-          {
-            name = "tokio";
-            packageId = "tokio";
-            usesDefaultFeatures = false;
-            features = [
-              "io-std"
-              "macros"
-              "net"
-              "rt-multi-thread"
-              "time"
-            ];
           }
         ];
         features = {
@@ -11852,7 +11239,6 @@ rec {
         edition = "2021";
         readme = "README.md";
         sha256 = "0jwagxx9vr940rlxjh0y7zimd2cbxqbjym5nz73byvm93d2wyr74";
-        libName = "tokio_util";
         authors = [ "Tokio Contributors <team@tokio.rs>" ];
         dependencies = [
           {
@@ -11881,13 +11267,6 @@ rec {
             name = "tokio";
             packageId = "tokio";
             features = [ "sync" ];
-          }
-        ];
-        devDependencies = [
-          {
-            name = "tokio";
-            packageId = "tokio";
-            features = [ "full" ];
           }
         ];
         features = {
@@ -12154,24 +11533,6 @@ rec {
             packageId = "tower-service";
           }
         ];
-        devDependencies = [
-          {
-            name = "futures-util";
-            packageId = "futures-util";
-            usesDefaultFeatures = false;
-            features = [ "async-await-macro" ];
-          }
-          {
-            name = "tokio";
-            packageId = "tokio";
-            features = [
-              "macros"
-              "sync"
-              "test-util"
-              "rt-multi-thread"
-            ];
-          }
-        ];
         features = {
           "balance" = [
             "discover"
@@ -12302,7 +11663,6 @@ rec {
         edition = "2018";
         readme = "README.md";
         sha256 = "0h08wjgs3hwnq11iwwzlmnabn1h4cl0fzd48svaccvqffkiggz2c";
-        libName = "tower_http";
         authors = [ "Tower Maintainers <team@tower-rs.com>" ];
         dependencies = [
           {
@@ -12349,31 +11709,6 @@ rec {
             name = "url";
             packageId = "url";
             optional = true;
-          }
-        ];
-        devDependencies = [
-          {
-            name = "bytes";
-            packageId = "bytes";
-          }
-          {
-            name = "futures-util";
-            packageId = "futures-util";
-          }
-          {
-            name = "http-body";
-            packageId = "http-body";
-          }
-          {
-            name = "tower";
-            packageId = "tower";
-            features = [
-              "buffer"
-              "util"
-              "retry"
-              "make"
-              "timeout"
-            ];
           }
         ];
         features = {
@@ -12563,7 +11898,6 @@ rec {
         edition = "2018";
         readme = "README.md";
         sha256 = "03kq92fdzxin51w8iqix06dcfgydyvx7yr6izjq0p626v9n2l70j";
-        libName = "tower_layer";
         authors = [ "Tower Maintainers <team@tower-rs.com>" ];
 
       };
@@ -12573,7 +11907,6 @@ rec {
         edition = "2018";
         readme = "README.md";
         sha256 = "1hzfkvkci33ra94xjx64vv3pp0sq346w06fpkcdwjcid7zhvdycd";
-        libName = "tower_service";
         authors = [ "Tower Maintainers <team@tower-rs.com>" ];
 
       };
@@ -12628,7 +11961,6 @@ rec {
         edition = "2018";
         readme = "README.md";
         sha256 = "0g4a6q5s3wafid5lqw1ljzvh1nhk3a4zmb627fxv96dr7qcqc1h5";
-        libName = "tracing_appender";
         authors = [
           "Zeki Sherif <zekshi@amazon.com>"
           "Tokio Contributors <team@tokio.rs>"
@@ -12676,7 +12008,6 @@ rec {
         readme = "README.md";
         sha256 = "0r7gkx80bwbc55hmmwxcz4wgj3s9ml22pbl4fp3rl563ngniigx1";
         procMacro = true;
-        libName = "tracing_attributes";
         authors = [
           "Tokio Contributors <team@tokio.rs>"
           "Eliza Weisman <eliza@buoyant.io>"
@@ -12715,7 +12046,6 @@ rec {
         edition = "2018";
         readme = "README.md";
         sha256 = "0prisppgkkpsrby6rdzb4llgzb64yvllamxknpnd09198jnnikim";
-        libName = "tracing_core";
         authors = [ "Tokio Contributors <team@tokio.rs>" ];
         dependencies = [
           {
@@ -12744,7 +12074,6 @@ rec {
         edition = "2018";
         readme = "README.md";
         sha256 = "1l1q4jpwq4jsls1pcjd0wr7djmknwx9w2aqy5dcn5ysv4knq2fid";
-        libName = "tracing_journald";
         authors = [ "Benjamin Saunders <ben.e.saunders@gmail.com>" ];
         dependencies = [
           {
@@ -12770,7 +12099,6 @@ rec {
         edition = "2018";
         readme = "README.md";
         sha256 = "1hs77z026k730ij1a9dhahzrl0s073gfa2hm5p0fbl0b80gmz1gf";
-        libName = "tracing_log";
         authors = [ "Tokio Contributors <team@tokio.rs>" ];
         dependencies = [
           {
@@ -12810,7 +12138,6 @@ rec {
         edition = "2018";
         readme = "README.md";
         sha256 = "1wbgzi364vzfswfkvy48a3p0z5xmv98sx342r57sil70ggmiljvh";
-        libName = "tracing_serde";
         authors = [ "Tokio Contributors <team@tokio.rs>" ];
         dependencies = [
           {
@@ -12838,7 +12165,6 @@ rec {
         edition = "2018";
         readme = "README.md";
         sha256 = "06fkr0qhggvrs861d7f74pn3i3a10h5jsp4n70jj9ys5b675fzyb";
-        libName = "tracing_subscriber";
         authors = [
           "Eliza Weisman <eliza@buoyant.io>"
           "David Barsky <me@davidbarsky.com>"
@@ -12912,16 +12238,6 @@ rec {
             name = "tracing-serde";
             packageId = "tracing-serde";
             optional = true;
-          }
-        ];
-        devDependencies = [
-          {
-            name = "tracing";
-            packageId = "tracing";
-          }
-          {
-            name = "tracing-log";
-            packageId = "tracing-log";
           }
         ];
         features = {
@@ -13012,7 +12328,6 @@ rec {
         edition = "2015";
         readme = "README.md";
         sha256 = "0jqijrrvm1pyq34zn1jmy2vihd4jcrjlvsh4alkjahhssjnsn8g4";
-        libName = "try_lock";
         authors = [ "Sean McArthur <sean@seanmonstar.com>" ];
 
       };
@@ -13062,12 +12377,6 @@ rec {
           {
             name = "thiserror";
             packageId = "thiserror";
-          }
-        ];
-        devDependencies = [
-          {
-            name = "rand";
-            packageId = "rand 0.9.5";
           }
         ];
         features = {
@@ -13132,7 +12441,6 @@ rec {
         edition = "2018";
         readme = "README.md";
         sha256 = "1xcxwbsqa24b8vfchhzyyzgj0l6bn51ib5v8j6krha0m77dva72w";
-        libName = "unicode_bidi";
         authors = [ "The Servo Project Developers" ];
         features = {
           "default" = [
@@ -13161,7 +12469,6 @@ rec {
         edition = "2021";
         readme = "README.md";
         sha256 = "0qv54hz0sxmspjyr162z3435pnyylzjjhx3j4k1s359pqgb59ix2";
-        libName = "unicode_ident";
         authors = [ "David Tolnay <dtolnay@gmail.com>" ];
 
       };
@@ -13171,7 +12478,6 @@ rec {
         edition = "2018";
         readme = "README.md";
         sha256 = "0pd8b0kx8kf0zkfzhr1xn3q5kfwwgsn07q8ykaxb722j7nq3zkbm";
-        libName = "unicode_normalization";
         authors = [
           "kwantam <kwantam@gmail.com>"
           "Manish Goregaokar <manishsmail@gmail.com>"
@@ -13197,7 +12503,6 @@ rec {
         edition = "2021";
         readme = "README.md";
         sha256 = "0cqq9jq11jnxr8x8cxa0c1fz5q0k2kz1r00jadsvms10xf3x4flr";
-        libName = "unicode_properties";
         authors = [
           "Charles Lew <crlf0710@gmail.com>"
           "Manish Goregaokar <manishsmail@gmail.com>"
@@ -13263,16 +12568,6 @@ rec {
             packageId = "serde_derive";
             optional = true;
             usesDefaultFeatures = false;
-          }
-        ];
-        devDependencies = [
-          {
-            name = "serde";
-            packageId = "serde";
-          }
-          {
-            name = "serde_derive";
-            packageId = "serde_derive";
           }
         ];
         features = {
@@ -13468,7 +12763,6 @@ rec {
         edition = "2021";
         readme = "README.md";
         sha256 = "071xi9mqha1vdrxsjgndjgcf0azkl8g5yahkn2qbiiynvla1q650";
-        libName = "wasm_bindgen";
         authors = [ "The wasm-bindgen Developers" ];
         dependencies = [
           {
@@ -13514,7 +12808,6 @@ rec {
         edition = "2021";
         readme = "README.md";
         sha256 = "00f5mq5rx8wzbq98svcjbb4r79i7k15d08nb1kb8ldmmghrf052y";
-        libName = "wasm_bindgen_futures";
         authors = [ "The wasm-bindgen Developers" ];
         dependencies = [
           {
@@ -13560,7 +12853,6 @@ rec {
         readme = "README.md";
         sha256 = "1ncfybmdiczbsjz8a257a13k8n7dnl15khvgjrkbzgcslc11m4vf";
         procMacro = true;
-        libName = "wasm_bindgen_macro";
         authors = [ "The wasm-bindgen Developers" ];
         dependencies = [
           {
@@ -13581,7 +12873,6 @@ rec {
         version = "0.2.130";
         edition = "2021";
         sha256 = "0fm58fh6gkhlmi15rhzvcgz35x5s6kkvi9ik3s1vsmg4h11bb91c";
-        libName = "wasm_bindgen_macro_support";
         authors = [ "The wasm-bindgen Developers" ];
         dependencies = [
           {
@@ -13621,7 +12912,6 @@ rec {
         edition = "2021";
         links = "wasm_bindgen";
         sha256 = "17iq85zyk1z7hq533c0apj5ix0y0ks35fbszxv31cl3jk0vrq7rv";
-        libName = "wasm_bindgen_shared";
         authors = [ "The wasm-bindgen Developers" ];
         dependencies = [
           {
@@ -13637,7 +12927,6 @@ rec {
         edition = "2021";
         readme = "README.md";
         sha256 = "1fqbcx33w8ys5i5dv3p28a82g4yiclmhn80fcfp137kwa7vc87lx";
-        libName = "wasm_streams";
         type = [
           "cdylib"
           "rlib"
@@ -13693,21 +12982,6 @@ rec {
             ];
           }
         ];
-        devDependencies = [
-          {
-            name = "web-sys";
-            packageId = "web-sys";
-            features = [
-              "console"
-              "AbortSignal"
-              "ErrorEvent"
-              "PromiseRejectionEvent"
-              "Response"
-              "ReadableStream"
-              "Window"
-            ];
-          }
-        ];
 
       };
       "web-sys" = rec {
@@ -13716,7 +12990,6 @@ rec {
         edition = "2021";
         readme = "README.md";
         sha256 = "125b0y934gyfwjkd60wnqjf2irmx250dar6vwinhzv7mdxcpklfp";
-        libName = "web_sys";
         libDoctest = false;
         authors = [ "The wasm-bindgen Developers" ];
         dependencies = [
@@ -15309,7 +14582,6 @@ rec {
         edition = "2021";
         readme = "README.md";
         sha256 = "11d5s7zs8rkfppris96pvl71izw2b95vjah9nmai30pvxgf9hc99";
-        libName = "webpki_root_certs";
         dependencies = [
           {
             name = "rustls-pki-types";
@@ -15427,7 +14699,6 @@ rec {
         edition = "2021";
         readme = "README.md";
         sha256 = "08hdl7mkll7pz8whg869h58c1r9y7in0w0pk8fm24qc77k0b39y2";
-        libName = "winapi_util";
         authors = [ "Andrew Gallant <jamslam@gmail.com>" ];
         dependencies = [
           {
@@ -15450,7 +14721,6 @@ rec {
         edition = "2024";
         readme = "readme.md";
         sha256 = "1r5w8y4aj42j1ikqw3axgxsgmmgqx9irl1k55g3418jkmqm7prgl";
-        libName = "windows_link";
 
       };
       "windows-link 0.2.1" = rec {
@@ -15459,7 +14729,6 @@ rec {
         edition = "2021";
         readme = "readme.md";
         sha256 = "1rag186yfr3xx7piv5rg8b6im2dwcf8zldiflvb22xbzwli5507h";
-        libName = "windows_link";
 
       };
       "windows-sys 0.101.0" = rec {
@@ -15468,7 +14737,6 @@ rec {
         edition = "2024";
         readme = "readme.md";
         sha256 = "0b01sbrijg62hhmnpxiv8c35n24k1n7pbxipfk4691j5bygxzlpf";
-        libName = "windows_sys";
         libDoctest = false;
         dependencies = [
           {
@@ -15742,7 +15010,6 @@ rec {
         edition = "2021";
         readme = "readme.md";
         sha256 = "0gd3v4ji88490zgb6b5mq5zgbvwv7zx1ibn8v3x83rwcdbryaar8";
-        libName = "windows_sys";
         authors = [ "Microsoft" ];
         dependencies = [
           {
@@ -15996,7 +15263,6 @@ rec {
         edition = "2021";
         readme = "readme.md";
         sha256 = "1z7k3y9b6b5h52kid57lvmvm05362zv1v8w0gc7xyv5xphlp44xf";
-        libName = "windows_sys";
         libDoctest = false;
         dependencies = [
           {
@@ -16285,7 +15551,6 @@ rec {
         edition = "2021";
         readme = "readme.md";
         sha256 = "0wwrx625nwlfp7k93r2rra568gad1mwd888h1jwnl0vfg5r4ywlv";
-        libName = "windows_targets";
         authors = [ "Microsoft" ];
         dependencies = [
           {
@@ -16470,7 +15735,6 @@ rec {
         edition = "2024";
         readme = "README.md";
         sha256 = "0vjk2jb593ri9k1aq4iqs2si9mrw5q46wxnn78im7hm7hx799gqy";
-        libName = "wit_bindgen";
         authors = [ "Alex Crichton <alex@alexcrichton.com>" ];
         features = {
           "async-spawn" = [
@@ -16603,7 +15867,6 @@ rec {
         readme = "README.md";
         sha256 = "0wbdvvdv9birwxrr9ynxj0k7as0f0ci7ihhck34yi09nvgibv3pc";
         procMacro = true;
-        libName = "yoke_derive";
         authors = [ "Manish Goregaokar <manishsmail@gmail.com>" ];
         dependencies = [
           {
@@ -16647,12 +15910,6 @@ rec {
             target = { target, features }: false;
           }
         ];
-        devDependencies = [
-          {
-            name = "zerocopy-derive";
-            packageId = "zerocopy-derive";
-          }
-        ];
         features = {
           "__internal_use_only_features_that_work_on_stable" = [
             "alloc"
@@ -16673,7 +15930,6 @@ rec {
         edition = "2021";
         sha256 = "152zqmh8f9dw9r8aifajs9q24i3pz4108ybj8p5wzcyfjqxwm6zq";
         procMacro = true;
-        libName = "zerocopy_derive";
         dependencies = [
           {
             name = "proc-macro2";
@@ -16687,13 +15943,6 @@ rec {
             name = "syn";
             packageId = "syn 2.0.119";
             features = [ "full" ];
-          }
-        ];
-        devDependencies = [
-          {
-            name = "syn";
-            packageId = "syn 2.0.119";
-            features = [ "visit" ];
           }
         ];
 
@@ -16726,7 +15975,6 @@ rec {
         readme = "README.md";
         sha256 = "0jhdy4p9c6ja3dynsdck14g2iilq8ai5ch6nsi455x67ys1lcnzp";
         procMacro = true;
-        libName = "zerofrom_derive";
         authors = [ "Manish Goregaokar <manishsmail@gmail.com>" ];
         dependencies = [
           {
@@ -16890,14 +16138,6 @@ rec {
             usesDefaultFeatures = false;
           }
         ];
-        devDependencies = [
-          {
-            name = "yoke";
-            packageId = "yoke";
-            usesDefaultFeatures = false;
-            features = [ "derive" ];
-          }
-        ];
         features = {
           "alloc" = [ "serde?/alloc" ];
           "databake" = [ "dep:databake" ];
@@ -16925,7 +16165,6 @@ rec {
         readme = "README.md";
         sha256 = "0ypr1gq2nvb4mvwawcgyknbn408dsjcy3qhsrllxjf3pykdksx63";
         procMacro = true;
-        libName = "zerovec_derive";
         authors = [ "Manish Goregaokar <manishsmail@gmail.com>" ];
         dependencies = [
           {
