@@ -621,6 +621,100 @@ rec {
         authors = [ "Josh Stone <cuviper@gmail.com>" ];
 
       };
+      "aws-lc-rs" = rec {
+        crateName = "aws-lc-rs";
+        version = "1.20.0";
+        edition = "2021";
+        links = "aws_lc_rs_1_20_0_sys";
+        readme = "README.md";
+        sha256 = "1a3vnvhyqz2nhgizx5rwqfp1j5542lbri2l5f7dgdiyx4a3xrfrd";
+        libName = "aws_lc_rs";
+        authors = [ "AWS-LibCrypto" ];
+        dependencies = [
+          {
+            name = "aws-lc-sys";
+            packageId = "aws-lc-sys";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "zeroize";
+            packageId = "zeroize";
+          }
+        ];
+        features = {
+          "asan" = [
+            "aws-lc-sys?/asan"
+            "aws-lc-fips-sys?/asan"
+          ];
+          "aws-lc-sys" = [ "dep:aws-lc-sys" ];
+          "bindgen" = [
+            "aws-lc-sys?/bindgen"
+            "aws-lc-fips-sys?/bindgen"
+          ];
+          "default" = [
+            "aws-lc-sys"
+            "alloc"
+            "ring-io"
+            "ring-sig-verify"
+          ];
+          "fips" = [ "dep:aws-lc-fips-sys" ];
+          "legacy-des" = [ "aws-lc-sys?/all-bindings" ];
+          "non-fips" = [ "aws-lc-sys" ];
+          "prebuilt-nasm" = [ "aws-lc-sys?/prebuilt-nasm" ];
+          "ring-io" = [
+            "dep:untrusted"
+            "alloc"
+          ];
+          "ring-sig-verify" = [ "dep:untrusted" ];
+          "unstable" = [ "aws-lc-sys?/unstable" ];
+        };
+        resolvedDefaultFeatures = [
+          "aws-lc-sys"
+          "prebuilt-nasm"
+        ];
+      };
+      "aws-lc-sys" = rec {
+        crateName = "aws-lc-sys";
+        version = "0.48.0";
+        edition = "2021";
+        links = "aws_lc_0_48_0";
+        readme = "README.md";
+        sha256 = "0qr51r7lcqbbrqjvawyrj3gxa7l9ggb4yrlf0g6hdj7f2dg9bv42";
+        build = "builder/main.rs";
+        libName = "aws_lc_sys";
+        authors = [ "AWS-LC" ];
+        buildDependencies = [
+          {
+            name = "cc";
+            packageId = "cc";
+            features = [ "parallel" ];
+          }
+          {
+            name = "cmake";
+            packageId = "cmake";
+          }
+          {
+            name = "dunce";
+            packageId = "dunce";
+          }
+          {
+            name = "pkg-config";
+            packageId = "pkg-config";
+            target = { target, features }: (target."unix" or false);
+          }
+        ];
+        features = {
+          "bindgen" = [ "dep:bindgen" ];
+          "default" = [ "all-bindings" ];
+          "fips" = [ "dep:bindgen" ];
+          "ssl" = [
+            "bindgen"
+            "all-bindings"
+          ];
+        };
+        resolvedDefaultFeatures = [ "prebuilt-nasm" ];
+      };
       "axum" = rec {
         crateName = "axum";
         version = "0.8.9";
@@ -1132,6 +1226,19 @@ rec {
             packageId = "find-msvc-tools";
           }
           {
+            name = "jobserver";
+            packageId = "jobserver";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "libc";
+            packageId = "libc";
+            optional = true;
+            usesDefaultFeatures = false;
+            target = { target, features }: (target."unix" or false);
+          }
+          {
             name = "shlex";
             packageId = "shlex";
           }
@@ -1142,6 +1249,7 @@ rec {
             "dep:libc"
           ];
         };
+        resolvedDefaultFeatures = [ "parallel" ];
       };
       "cfg-if" = rec {
         crateName = "cfg-if";
@@ -1191,6 +1299,21 @@ rec {
           "zeroize" = [ "dep:zeroize" ];
         };
         resolvedDefaultFeatures = [ "rng" ];
+      };
+      "cmake" = rec {
+        crateName = "cmake";
+        version = "0.1.58";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "0y06zxw5sv1p5vvpp5rz1qwbrq7ccawrl09nqy5ahx1a5418mxy0";
+        authors = [ "Alex Crichton <alex@alexcrichton.com>" ];
+        dependencies = [
+          {
+            name = "cc";
+            packageId = "cc";
+          }
+        ];
+
       };
       "cmov" = rec {
         crateName = "cmov";
@@ -2232,6 +2355,15 @@ rec {
         features = {
           "default" = [ "std" ];
         };
+      };
+      "dunce" = rec {
+        crateName = "dunce";
+        version = "1.0.5";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "04y8wwv3vvcqaqmqzssi6k0ii9gs6fpz96j5w9nky2ccsl23axwj";
+        authors = [ "Kornel <kornel@geekhood.net>" ];
+
       };
       "ecdsa" = rec {
         crateName = "ecdsa";
@@ -5192,6 +5324,28 @@ rec {
         ];
 
       };
+      "jobserver" = rec {
+        crateName = "jobserver";
+        version = "0.1.35";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "1crwgbb0wjph42ni4hqryjxlv4vlr0hyk81g76id9fpa56ysq00w";
+        authors = [ "Alex Crichton <alex@alexcrichton.com>" ];
+        dependencies = [
+          {
+            name = "getrandom";
+            packageId = "getrandom 0.4.4";
+            target = { target, features }: (target."windows" or false);
+            features = [ "std" ];
+          }
+          {
+            name = "libc";
+            packageId = "libc";
+            target = { target, features }: (target."unix" or false);
+          }
+        ];
+
+      };
       "js-sys" = rec {
         crateName = "js-sys";
         version = "0.3.107";
@@ -6706,6 +6860,16 @@ rec {
           "pem"
           "std"
         ];
+      };
+      "pkg-config" = rec {
+        crateName = "pkg-config";
+        version = "0.3.34";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "0j05h08nzg0q8rf6lzw7nry0b7kn7x97vc9n4hwrl52fqzxn9d7n";
+        libName = "pkg_config";
+        authors = [ "Alex Crichton <alex@alexcrichton.com>" ];
+
       };
       "portable-atomic" = rec {
         crateName = "portable-atomic";
@@ -8280,11 +8444,7 @@ rec {
           "std" = [ "alloc" ];
           "wasm32_unknown_unknown_js" = [ "getrandom/js" ];
         };
-        resolvedDefaultFeatures = [
-          "alloc"
-          "default"
-          "dev_urandom_fallback"
-        ];
+        resolvedDefaultFeatures = [ "alloc" ];
       };
       "rsa" = rec {
         crateName = "rsa";
@@ -8453,11 +8613,17 @@ rec {
       };
       "rustls" = rec {
         crateName = "rustls";
-        version = "0.23.46";
+        version = "0.23.49";
         edition = "2021";
         readme = "README.md";
-        sha256 = "1pwg7i8drr70374amj96952cils9mpwyijd5rx1mqdp9q3c3pqa8";
+        sha256 = "07y1psv5wmsissblqkid6vmzhrfyxjiiqclzkjsaawjc8ag5cl2g";
         dependencies = [
+          {
+            name = "aws-lc-rs";
+            packageId = "aws-lc-rs";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
           {
             name = "once_cell";
             packageId = "once_cell";
@@ -8466,11 +8632,6 @@ rec {
               "alloc"
               "race"
             ];
-          }
-          {
-            name = "ring";
-            packageId = "ring";
-            optional = true;
           }
           {
             name = "rustls-pki-types";
@@ -8541,7 +8702,8 @@ rec {
           "zlib" = [ "dep:zlib-rs" ];
         };
         resolvedDefaultFeatures = [
-          "ring"
+          "aws-lc-rs"
+          "aws_lc_rs"
           "std"
           "tls12"
         ];
@@ -8771,6 +8933,12 @@ rec {
         libName = "webpki";
         dependencies = [
           {
+            name = "aws-lc-rs";
+            packageId = "aws-lc-rs";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+          {
             name = "ring";
             packageId = "ring";
             optional = true;
@@ -8811,7 +8979,7 @@ rec {
         };
         resolvedDefaultFeatures = [
           "alloc"
-          "ring"
+          "aws-lc-rs"
           "std"
         ];
       };
@@ -10745,7 +10913,7 @@ rec {
             packageId = "rustls";
             usesDefaultFeatures = false;
             features = [
-              "ring"
+              "aws_lc_rs"
               "std"
             ];
           }
@@ -10915,7 +11083,7 @@ rec {
             packageId = "rustls";
             usesDefaultFeatures = false;
             features = [
-              "ring"
+              "aws_lc_rs"
               "std"
             ];
           }

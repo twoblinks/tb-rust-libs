@@ -496,7 +496,7 @@ impl Rauthy {
     /// The HTTP client cannot be built.
     pub fn new(config: Config) -> reqwest::Result<Rauthy> {
         // `Err` means a provider is installed already, which is fine.
-        let _ = rustls::crypto::ring::default_provider().install_default();
+        let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
         let roots = webpki_root_certs::TLS_SERVER_ROOT_CERTS
             .iter()
             .map(|der| reqwest::Certificate::from_der(der))
