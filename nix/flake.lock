@@ -39,14 +39,17 @@
         "flake-parts": "flake-parts",
         "llm-agents": "llm-agents",
         "nixpkgs": "nixpkgs",
-        "nixpkgs-stable": "nixpkgs-stable"
+        "nixpkgs-stable": [
+          "conventions",
+          "nixpkgs"
+        ]
       },
       "locked": {
         "dir": "nix",
-        "lastModified": 1797276273,
-        "narHash": "sha256-vsXgTuAFws8tJUjnhhNECDIiPbw0MRkeN9d6eLTh6Ms=",
+        "lastModified": 1797342909,
+        "narHash": "sha256-o301zWCWTfWJqb2wLvPbaHlLD455LWSxeEQCm4Mjf58=",
         "ref": "refs/heads/main",
-        "rev": "f293d3608a284927be78f5c2da0f3d6ea3321095",
+        "rev": "17f9d7a895cb78995ee363701238a0c104e72046",
         "shallow": true,
         "type": "git",
         "url": "https://github.com/twoblinks/conventions"
@@ -61,15 +64,16 @@
     "crate2nix": {
       "flake": false,
       "locked": {
-        "lastModified": 1797271504,
-        "narHash": "sha256-PicTHqRiv6o1dDuGMWvEVHFLzmkqwWMWEJLjhFLAJVk=",
+        "lastModified": 1797289781,
+        "narHash": "sha256-OriozjM24F+VhhlzU/LoLAV+5dChjXnpOs4SKDd5alA=",
         "ref": "refs/heads/master",
-        "rev": "a3b9fc3b35ad422e0f47e056be5acff80df1c360",
+        "rev": "4722a055d835a040b20130909dc64ffd061c11cc",
         "shallow": true,
         "type": "git",
         "url": "https://github.com/nix-community/crate2nix"
       },
       "original": {
+        "rev": "4722a055d835a040b20130909dc64ffd061c11cc",
         "shallow": true,
         "type": "git",
         "url": "https://github.com/nix-community/crate2nix"
@@ -151,19 +155,6 @@
       }
     },
     "nixpkgs": {
-      "locked": {
-        "lastModified": 1796840808,
-        "narHash": "sha256-/BtPGTioJrhfoKmAmXocXl74Wx/yhWGm0HCiJ/Fvmmk=",
-        "rev": "a349d4b3ce421fa2a68b233bf13609665ebf0884",
-        "type": "tarball",
-        "url": "https://releases.nixos.org/nixos/unstable/nixos-27.05pre1139489.a349d4b3ce42/nixexprs.tar.xz"
-      },
-      "original": {
-        "type": "tarball",
-        "url": "https://channels.nixos.org/nixos-unstable/nixexprs.tar.xz"
-      }
-    },
-    "nixpkgs-stable": {
       "locked": {
         "lastModified": 1797089183,
         "narHash": "sha256-8pBgmprtVWV3hA7J31K7NwHl9W8G9B27mjrBEAHa/yM=",
