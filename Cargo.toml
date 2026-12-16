@@ -13,6 +13,9 @@ publish = false
 [workspace.dependencies]
 # Each crate names the features it uses.
 base64 = "0.22"
+# Crockford Base32 of the typed identifiers (sts-verify's `ids`).
+base32 = "0.5"
+blake3 = "1"
 deadpool = { version = "0.13", default-features = false }
 futures = "0.3"
 getrandom = "0.3"
@@ -20,6 +23,10 @@ http = "1"
 # IP networks (tb-guest-net's policy).
 ipnet = "2"
 jiff = { version = "0.2", default-features = false, features = ["std"] }
+# No backend here: sts-verify and sts-check inherit this also where another
+# workspace takes them (by path or git), and with two backends, or none,
+# jsonwebtoken panics on every token. A program names exactly one in its
+# own [dependencies].
 jsonwebtoken = { version = "12", default-features = false }
 percent-encoding = "2"
 rand = "0.10"
@@ -28,6 +35,8 @@ rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", 
 secrecy = "0.10"
 serde = "1"
 serde_json = "1"
+# RFC 8785 JSON: the canonical form of a policy (sts-verify).
+serde_json_canonicalizer = "0.3"
 sha2 = "0.10"
 # tb-guest-net's qemu stack: Ethernet, ARP, IPv4, TCP, and DHCP's and DNS's
 # wire formats.
@@ -49,6 +58,8 @@ tracing-subscriber = { version = "0.3", default-features = false, features = ["f
 axum = { version = "0.8", default-features = false }
 # Tracing for a program's `main` (tb-log-files' `Setup`).
 tb-logging = { path = "crates/tb-logging", version = "0.1.0" }
+# sts-verify's checks of a token.
+sts-check = { path = "crates/sts-check", version = "0.1.0" }
 # Tests
 log = "0.4"
 toml = "1"

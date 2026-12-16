@@ -1,0 +1,31 @@
+[package]
+name = "sts-check"
+description = "Check a token against a key set, an issuer and an audience, without I/O"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+# Synchronous, no I/O: no async runtime, no HTTP client. sts-verify fetches
+# the keys and calls it; so can code that cannot run tokio (a PostgreSQL
+# backend).
+#
+# jsonwebtoken comes without a backend: a program that uses this crate puts
+# jsonwebtoken with exactly one (rust_crypto or aws_lc_rs) in its own
+# [dependencies]. Not only in [dev-dependencies]: its tests would pass and its
+# binary would panic on every token.
+[dependencies]
+jsonwebtoken = { workspace = true, features = ["use_pem"] }
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+base64.workspace = true
+# A backend for the tests; programs that use this crate choose their own.
+# rust_crypto, as tb-rauthy-login's: the workspace's builds unify the
+# features, and with both backends jsonwebtoken panics.
+jsonwebtoken = { workspace = true, features = ["use_pem", "rust_crypto"] }
+
+[lints]
+workspace = true

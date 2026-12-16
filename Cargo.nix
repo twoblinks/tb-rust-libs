@@ -115,6 +115,8 @@ let
 
     # The workspace members, by name.
     workspaceMembers = {
+      "sts-check" = "sts-check";
+      "sts-verify" = "sts-verify";
       "tb-duration" = "tb-duration";
       "tb-guest-net" = "tb-guest-net";
       "tb-log-files" = "tb-log-files";
@@ -216,6 +218,20 @@ let
           "std" = [ "memchr?/std" ];
         };
         resolvedDefaultFeatures = [ "std" ];
+      };
+      "arrayvec" = rec {
+        crateName = "arrayvec";
+        version = "0.7.9";
+        edition = "2018";
+        readme = "README.md";
+        sha256 = "0pb7z6bfckqqrznj702y32wclzgi591h3bgk7jg3w4kfs07lm9j7";
+        authors = [ "bluss" ];
+        features = {
+          "borsh" = [ "dep:borsh" ];
+          "default" = [ "std" ];
+          "serde" = [ "dep:serde" ];
+          "zeroize" = [ "dep:zeroize" ];
+        };
       };
       "async-trait" = rec {
         crateName = "async-trait";
@@ -555,6 +571,19 @@ let
         };
         resolvedDefaultFeatures = [ "alloc" ];
       };
+      "base32" = rec {
+        crateName = "base32";
+        version = "0.5.1";
+        edition = "2015";
+        readme = "README.md";
+        sha256 = "0xp0a3xml25xw2bp5pyac2nld7vmmfjl02qynnyfn6aznfggwb82";
+        authors = [
+          "Andreas Ots <qrpth@qrpth.eu>"
+          "Tim Dumol <tim@timdumol.com>"
+          "Dave Grantham <dwg@linuxprogrammer.org>"
+        ];
+
+      };
       "base64 0.22.1" = rec {
         crateName = "base64";
         version = "0.22.1";
@@ -637,6 +666,60 @@ let
           "serde_core" = [ "dep:serde_core" ];
         };
         resolvedDefaultFeatures = [ "std" ];
+      };
+      "blake3" = rec {
+        crateName = "blake3";
+        version = "1.8.9";
+        edition = "2024";
+        readme = "README.md";
+        sha256 = "1mk4cbarp61njvjbvvvg3sw9jgfz77zp76djzw03v6yxhzl7kzk8";
+        authors = [
+          "Jack O'Connor <oconnor663@gmail.com>"
+          "Samuel Neves"
+        ];
+        dependencies = [
+          {
+            name = "arrayvec";
+            packageId = "arrayvec";
+            usesDefaultFeatures = false;
+          }
+          "cfg-if"
+          {
+            name = "constant_time_eq";
+            packageId = "constant_time_eq";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "cpufeatures";
+            packageId = "cpufeatures 0.3.2";
+            target =
+              { target, features }:
+              (("x86" == target."arch" or null) || ("x86_64" == target."arch" or null));
+          }
+        ];
+        buildDependencies = [
+          "cc"
+        ];
+        features = {
+          "default" = [ "std" ];
+          "digest" = [ "dep:digest" ];
+          "mmap" = [
+            "std"
+            "dep:memmap2"
+          ];
+          "rayon" = [ "dep:rayon-core" ];
+          "serde" = [ "dep:serde" ];
+          "std" = [ "constant_time_eq/std" ];
+          "traits-preview" = [ "dep:digest" ];
+          "zeroize" = [
+            "dep:zeroize"
+            "arrayvec/zeroize"
+          ];
+        };
+        resolvedDefaultFeatures = [
+          "default"
+          "std"
+        ];
       };
       "block-buffer 0.10.4" = rec {
         crateName = "block-buffer";
@@ -904,6 +987,21 @@ let
         features = {
           "arbitrary" = [ "dep:arbitrary" ];
         };
+      };
+      "constant_time_eq" = rec {
+        crateName = "constant_time_eq";
+        version = "0.6.2";
+        edition = "2021";
+        readme = "README";
+        sha256 = "1dspvd3vvml6bff86h3gmagrf55lk3v4fvc1nx045647w0fpykhl";
+        authors = [ "Cesar Eduardo Barros <cesarb@cesarb.eti.br>" ];
+        buildDependencies = [
+          "rustversion"
+        ];
+        features = {
+          "default" = [ "std" ];
+        };
+        resolvedDefaultFeatures = [ "std" ];
       };
       "core-foundation" = rec {
         crateName = "core-foundation";
@@ -7432,6 +7530,11 @@ let
             usesDefaultFeatures = false;
           }
           {
+            name = "log";
+            packageId = "log";
+            optional = true;
+          }
+          {
             name = "once_cell";
             packageId = "once_cell";
             usesDefaultFeatures = false;
@@ -7508,6 +7611,8 @@ let
         resolvedDefaultFeatures = [
           "aws-lc-rs"
           "aws_lc_rs"
+          "log"
+          "logging"
           "std"
           "tls12"
         ];
@@ -7783,6 +7888,20 @@ let
         readme = "README.md";
         sha256 = "0zs70sg00l2fb9jwrf6cbkdyscjs53anrvai2hf7npyyfi5blx4p";
         authors = [ "David Tolnay <dtolnay@gmail.com>" ];
+        features = {
+          "no-panic" = [ "dep:no-panic" ];
+        };
+      };
+      "ryu-js" = rec {
+        crateName = "ryu-js";
+        version = "1.0.4";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "1a88krcvmlk6414fd10b0040gm6kpf5ybghmgyzasmcz4k82y8qz";
+        authors = [
+          "David Tolnay <dtolnay@gmail.com>"
+          "boa-dev"
+        ];
         features = {
           "no-panic" = [ "dep:no-panic" ];
         };
@@ -8176,9 +8295,27 @@ let
         };
         resolvedDefaultFeatures = [
           "default"
+          "float_roundtrip"
           "raw_value"
           "std"
         ];
+      };
+      "serde_json_canonicalizer" = rec {
+        crateName = "serde_json_canonicalizer";
+        version = "0.3.2";
+        edition = "2021";
+        readme = "README.md";
+        sha256 = "1wj9ar6g9zn7b2aly9cc7vyysrw1rmbm230qlnzsynbjjad32lpy";
+        dependencies = [
+          "ryu-js"
+          "serde"
+          {
+            name = "serde_json";
+            packageId = "serde_json";
+            features = [ "float_roundtrip" ];
+          }
+        ];
+
       };
       "serde_path_to_error" = rec {
         crateName = "serde_path_to_error";
@@ -8846,6 +8983,196 @@ let
           "unicode-bidi"
           "unicode-normalization"
           "unicode-properties"
+        ];
+
+      };
+      "sts-check" = rec {
+        crateName = "sts-check";
+        version = "0.1.0";
+        edition = "2024";
+        readme = "README.md";
+        cargoLints = {
+          clippy = {
+            all = {
+              level = "warn";
+              priority = -1;
+            };
+            allow_attributes = "warn";
+            allow_attributes_without_reason = "warn";
+            as_conversions = "warn";
+            dbg_macro = "warn";
+            multiple_unsafe_ops_per_block = "warn";
+            pedantic = {
+              level = "warn";
+              priority = -1;
+            };
+            todo = "warn";
+            undocumented_unsafe_blocks = "warn";
+            unimplemented = "warn";
+          };
+          rust = {
+            missing_debug_implementations = "warn";
+            rust_2018_idioms = {
+              level = "warn";
+              priority = -1;
+            };
+            unreachable_pub = "warn";
+            unsafe_code = "deny";
+            unused_lifetimes = "warn";
+            unused_qualifications = "warn";
+          };
+        };
+        localCrate = "/crates/sts-check";
+        dependencies = [
+          {
+            name = "jsonwebtoken";
+            packageId = "jsonwebtoken";
+            usesDefaultFeatures = false;
+            features = [ "use_pem" ];
+          }
+          "serde_json"
+          "thiserror"
+        ];
+        devDependencies = [
+          {
+            name = "base64";
+            packageId = "base64 0.22.1";
+          }
+          {
+            name = "jsonwebtoken";
+            packageId = "jsonwebtoken";
+            usesDefaultFeatures = false;
+            features = [
+              "use_pem"
+              "rust_crypto"
+            ];
+          }
+        ];
+
+      };
+      "sts-verify" = rec {
+        crateName = "sts-verify";
+        version = "0.1.0";
+        edition = "2024";
+        readme = "README.md";
+        cargoLints = {
+          clippy = {
+            all = {
+              level = "warn";
+              priority = -1;
+            };
+            allow_attributes = "warn";
+            allow_attributes_without_reason = "warn";
+            as_conversions = "warn";
+            dbg_macro = "warn";
+            multiple_unsafe_ops_per_block = "warn";
+            pedantic = {
+              level = "warn";
+              priority = -1;
+            };
+            todo = "warn";
+            undocumented_unsafe_blocks = "warn";
+            unimplemented = "warn";
+          };
+          rust = {
+            missing_debug_implementations = "warn";
+            rust_2018_idioms = {
+              level = "warn";
+              priority = -1;
+            };
+            unreachable_pub = "warn";
+            unsafe_code = "deny";
+            unused_lifetimes = "warn";
+            unused_qualifications = "warn";
+          };
+        };
+        localCrate = "/crates/sts-verify";
+        dependencies = [
+          "base32"
+          "blake3"
+          {
+            name = "jsonwebtoken";
+            packageId = "jsonwebtoken";
+            usesDefaultFeatures = false;
+            features = [ "use_pem" ];
+          }
+          {
+            name = "rand";
+            packageId = "rand 0.10.5";
+          }
+          {
+            name = "reqwest";
+            packageId = "reqwest";
+            usesDefaultFeatures = false;
+            features = [
+              "rustls-no-provider"
+              "json"
+              "form"
+            ];
+          }
+          {
+            name = "rustls";
+            packageId = "rustls";
+            usesDefaultFeatures = false;
+            features = [
+              "aws_lc_rs"
+              "std"
+              "tls12"
+              "logging"
+            ];
+          }
+          {
+            name = "secrecy";
+            packageId = "secrecy";
+            features = [ "serde" ];
+          }
+          {
+            name = "serde";
+            packageId = "serde";
+            features = [ "derive" ];
+          }
+          "serde_json"
+          "serde_json_canonicalizer"
+          "sts-check"
+          "thiserror"
+          {
+            name = "tokio";
+            packageId = "tokio";
+            features = [ "sync" ];
+          }
+          "tracing"
+          "webpki-root-certs"
+        ];
+        devDependencies = [
+          {
+            name = "axum";
+            packageId = "axum";
+            usesDefaultFeatures = false;
+            features = [
+              "http1"
+              "tokio"
+              "form"
+              "json"
+            ];
+          }
+          {
+            name = "jsonwebtoken";
+            packageId = "jsonwebtoken";
+            usesDefaultFeatures = false;
+            features = [
+              "use_pem"
+              "rust_crypto"
+            ];
+          }
+          {
+            name = "tokio";
+            packageId = "tokio";
+            features = [
+              "macros"
+              "net"
+              "rt-multi-thread"
+            ];
+          }
         ];
 
       };
