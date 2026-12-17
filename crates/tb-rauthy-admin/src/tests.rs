@@ -93,6 +93,14 @@ fn rauthy_not_found() -> Response {
     )
 }
 
+/// The lookup of [`ID`] against a stand-in that answers once with
+/// `response`.
+async fn lookup_once(response: Response) -> Lookup {
+    let response = Arc::new(Mutex::new(Some(response)));
+    let (issuer, _) = stand_in(move |_| response.lock().unwrap().take().unwrap()).await;
+    client(issuer).get_user(ID).await.unwrap()
+}
+
 fn key() -> ApiKey {
     ApiKey::new(SecretString::from(format!("trail${SECRET}")))
 }
@@ -199,35 +207,74 @@ async fn a_foreign_404_is_unavailable() {
     for page in [
         answer(404, "text/html", "<html><body>404 Not Found</body></html>"),
         answer(404, "text/plain", ""),
-        // JSON, but not Rauthy's shape (an API error of Cloudflare's).
+        // JSON, but not Rauthy's shape (an API error of a CDN's).
         json(
             404,
             &serde_json::json!({ "success": false, "errors": [{ "code": 1000 }] }),
         ),
+        // Rauthy's shape with another error than `NotFound`, or without
+        // its message.
+        json(
+            404,
+            &serde_json::json!({ "error": "BadRequest", "message": "x" }),
+        ),
+        json(404, &serde_json::json!({ "error": "NotFound" })),
     ] {
-        let page = Arc::new(Mutex::new(Some(page)));
-        let (issuer, _) = stand_in(move |_| page.lock().unwrap().take().unwrap()).await;
-        let lookup = client(issuer).get_user(ID).await.unwrap();
+        let lookup = lookup_once(page).await;
         assert!(
-            matches!(lookup, Lookup::Unavailable(Unavailable::Foreign404)),
+            matches!(lookup, Lookup::Unavailable(Unavailable::Foreign(s)) if s == StatusCode::NOT_FOUND),
             "{lookup:?}"
         );
     }
 }
 
 #[tokio::test]
+async fn a_foreign_404_over_the_cap_is_unavailable() {
+    let lookup = lookup_once(answer(404, "text/html", "x".repeat(DEFAULT_MAX_BODY + 1))).await;
+    assert!(
+        matches!(
+            lookup,
+            Lookup::Unavailable(Unavailable::TooLarge(DEFAULT_MAX_BODY))
+        ),
+        "{lookup:?}"
+    );
+}
+
+#[tokio::test]
 async fn a_refused_key_is_unauthorized() {
-    for status in [401, 403] {
-        let (issuer, _) = stand_in(move |_| {
-            json(
-                status,
-                &serde_json::json!({ "error": "Unauthorized", "message": "x" }),
-            )
-        })
+    // As Rauthy answers: `Unauthorized` and `Forbidden`, and a variant
+    // with data (`WWWAuthenticate`).
+    for (status, error) in [
+        (401, serde_json::json!("Unauthorized")),
+        (401, serde_json::json!({ "WWWAuthenticate": "x" })),
+        (403, serde_json::json!("Forbidden")),
+    ] {
+        let lookup = lookup_once(json(
+            status,
+            &serde_json::json!({ "timestamp": 1, "error": error, "message": "x" }),
+        ))
         .await;
-        let lookup = client(issuer).get_user(ID).await.unwrap();
         assert!(
             matches!(lookup, Lookup::Unauthorized(s) if s.as_u16() == status),
+            "{lookup:?}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_foreign_401_or_403_is_unavailable() {
+    for page in [
+        // A CDN refusing the User-Agent (Cloudflare's error 1010).
+        answer(403, "text/plain", "error code: 1010"),
+        // A firewall's or an access proxy's page.
+        answer(401, "text/html", "<html><body>Sign in</body></html>"),
+        answer(403, "text/html", "<html><body>Access denied</body></html>"),
+        answer(403, "text/plain", ""),
+    ] {
+        let status = page.status();
+        let lookup = lookup_once(page).await;
+        assert!(
+            matches!(lookup, Lookup::Unavailable(Unavailable::Foreign(s)) if s == status),
             "{lookup:?}"
         );
     }
@@ -243,6 +290,15 @@ async fn other_statuses_are_unavailable() {
             "{lookup:?}"
         );
     }
+}
+
+#[tokio::test]
+async fn a_200_that_is_not_json_is_malformed() {
+    let lookup = lookup_once(answer(200, "text/html", "<html><body>Hi</body></html>")).await;
+    assert!(
+        matches!(lookup, Lookup::Unavailable(Unavailable::Malformed)),
+        "{lookup:?}"
+    );
 }
 
 #[tokio::test]
@@ -287,6 +343,40 @@ async fn an_answer_over_the_cap_is_unavailable() {
     ));
 }
 
+#[tokio::test]
+async fn an_answer_of_exactly_the_cap_is_read() {
+    let body = account(ID).to_string();
+    let (issuer, _) = stand_in(|_| json(200, &account(ID))).await;
+    let exact = Client::new(Config::new(issuer, key(), USER_AGENT).max_body(body.len())).unwrap();
+    assert!(
+        matches!(exact.get_user(ID).await, Ok(Lookup::Found(_))),
+        "with a Content-Length"
+    );
+    // Chunked, without a Content-Length.
+    let mut response = b"HTTP/1.1 200 OK\r\ncontent-type: application/json\r\n\
+        transfer-encoding: chunked\r\nconnection: close\r\n\r\n"
+        .to_vec();
+    for chunk in body.as_bytes().chunks(50) {
+        response.extend_from_slice(format!("{:x}\r\n", chunk.len()).as_bytes());
+        response.extend_from_slice(chunk);
+        response.extend_from_slice(b"\r\n");
+    }
+    response.extend_from_slice(b"0\r\n\r\n");
+    let issuer = raw_server(response).await;
+    let exact = Client::new(Config::new(issuer, key(), USER_AGENT).max_body(body.len())).unwrap();
+    let lookup = exact.get_user(ID).await.unwrap();
+    assert!(matches!(lookup, Lookup::Found(_)), "chunked: {lookup:?}");
+    // One byte less is over the cap.
+    let (issuer, _) = stand_in(|_| json(200, &account(ID))).await;
+    let short =
+        Client::new(Config::new(issuer, key(), USER_AGENT).max_body(body.len() - 1)).unwrap();
+    let lookup = short.get_user(ID).await.unwrap();
+    assert!(
+        matches!(lookup, Lookup::Unavailable(Unavailable::TooLarge(_))),
+        "{lookup:?}"
+    );
+}
+
 /// A server that answers one connection with `response`, as is: an answer
 /// without a Content-Length.
 async fn raw_server(response: Vec<u8>) -> Url {
@@ -308,6 +398,38 @@ async fn raw_server(response: Vec<u8>) -> Url {
         let _ = stream.shutdown().await;
     });
     Url::parse(&format!("http://{address}/auth/v1/")).unwrap()
+}
+
+/// A server that reads one request and never answers; it holds the
+/// connection until the client hangs up.
+async fn stalling_server() -> Url {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        let (mut stream, _) = listener.accept().await.unwrap();
+        let mut buffer = [0; 1024];
+        while stream.read(&mut buffer).await.is_ok_and(|n| n > 0) {}
+    });
+    Url::parse(&format!("http://{address}/auth/v1/")).unwrap()
+}
+
+#[tokio::test]
+async fn a_stalling_server_times_out() {
+    let issuer = stalling_server().await;
+    let client =
+        Client::new(Config::new(issuer, key(), USER_AGENT).timeout(Duration::from_millis(200)))
+            .unwrap();
+    let started = std::time::Instant::now();
+    let lookup = client.get_user(ID).await.unwrap();
+    assert!(started.elapsed() < Duration::from_secs(5));
+    let Lookup::Unavailable(e @ Unavailable::Request(_)) = lookup else {
+        panic!("{lookup:?}");
+    };
+    let Unavailable::Request(source) = &e else {
+        unreachable!()
+    };
+    assert!(source.is_timeout(), "{source:?}");
+    assert_no_secrets(&printed(&e));
 }
 
 #[tokio::test]
@@ -395,12 +517,92 @@ fn user_url_appends_two_segments() {
         url.path_segments().unwrap().collect::<Vec<_>>(),
         ["auth", "v1", "users", ID]
     );
-    let not_http = Url::parse("mailto:a@example.org").unwrap();
-    assert_eq!(user_url(&not_http, ID), Err(UrlError::NotABaseUrl));
-    assert!(matches!(
-        Client::new(Config::new(not_http, key(), USER_AGENT)),
-        Err(BuildError::NotABaseUrl)
-    ));
+}
+
+#[test]
+fn an_issuer_is_https_or_loopback_without_userinfo() {
+    for (issuer, refused) in [
+        ("https://auth.example.org/auth/v1/", None),
+        ("http://127.0.0.1:8080/auth/v1/", None),
+        ("http://127.1.2.3/auth/v1/", None),
+        ("http://[::1]:8080/auth/v1/", None),
+        ("http://localhost:8080/auth/v1/", None),
+        ("http://LOCALHOST/auth/v1/", None),
+        ("mailto:a@example.org", Some(IssuerError::NotABaseUrl)),
+        (
+            "ftp://auth.example.org/auth/v1/",
+            Some(IssuerError::NotABaseUrl),
+        ),
+        (
+            "http://auth.example.org/auth/v1/",
+            Some(IssuerError::PlainHttp),
+        ),
+        ("http://10.0.0.1/auth/v1/", Some(IssuerError::PlainHttp)),
+        ("http://[::2]/auth/v1/", Some(IssuerError::PlainHttp)),
+        (
+            "http://localhost.example.org/auth/v1/",
+            Some(IssuerError::PlainHttp),
+        ),
+        (
+            "https://user@auth.example.org/auth/v1/",
+            Some(IssuerError::Userinfo),
+        ),
+        (
+            "https://:pw@auth.example.org/auth/v1/",
+            Some(IssuerError::Userinfo),
+        ),
+        (
+            "https://user:pw@auth.example.org/auth/v1/",
+            Some(IssuerError::Userinfo),
+        ),
+        (
+            "http://user:pw@127.0.0.1/auth/v1/",
+            Some(IssuerError::Userinfo),
+        ),
+    ] {
+        let url = Url::parse(issuer).unwrap();
+        assert_eq!(check_issuer(&url).err(), refused, "{issuer}");
+        match refused {
+            None => {
+                assert!(user_url(&url, ID).is_ok(), "{issuer}");
+                assert!(
+                    Client::new(Config::new(url, key(), USER_AGENT)).is_ok(),
+                    "{issuer}"
+                );
+            }
+            Some(why) => {
+                assert_eq!(user_url(&url, ID), Err(UrlError::Issuer(why)), "{issuer}");
+                assert!(
+                    matches!(
+                        Client::new(Config::new(url, key(), USER_AGENT)),
+                        Err(BuildError::Issuer(e)) if e == why
+                    ),
+                    "{issuer}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn build_errors_print_no_issuer_or_key() {
+    let refused = [
+        format!("https://trail:{SECRET}@auth.example.org/auth/v1/"),
+        format!("http://{SECRET}.example.org/auth/v1/"),
+    ];
+    for issuer in refused {
+        let Err(e) = Client::new(Config::new(Url::parse(&issuer).unwrap(), key(), USER_AGENT))
+        else {
+            panic!("built");
+        };
+        let text = printed(&e);
+        assert_no_secrets(&text);
+        assert!(!text.contains("example.org"), "{text}");
+        let Err(e) = user_url(&Url::parse(&issuer).unwrap(), ID) else {
+            panic!("built");
+        };
+        assert_no_secrets(&printed(&e));
+    }
 }
 
 #[test]
@@ -443,14 +645,14 @@ fn a_key_that_is_no_header_value_is_refused_without_quoting_it() {
 }
 
 #[test]
-fn a_users_debug_shows_no_email_or_name() {
+fn a_users_debug_shows_no_id_email_or_name() {
     let Lookup::Found(user) = parse_user(ID, StatusCode::OK, account(ID).to_string().as_bytes())
     else {
         panic!("not found");
     };
     let debug = format!("{:?}", Lookup::Found(user));
-    assert!(debug.contains(ID), "{debug}");
-    for hidden in ["ada@example.org", "Ada", "Lovelace"] {
+    assert!(debug.contains("admin"), "{debug}");
+    for hidden in [ID, "ada@example.org", "Ada", "Lovelace"] {
         assert!(!debug.contains(hidden), "{debug}");
     }
 }
@@ -481,7 +683,7 @@ async fn errors_print_no_id_or_url() {
     let body = account(ID).to_string();
     for e in [
         Unavailable::Status(StatusCode::BAD_GATEWAY),
-        Unavailable::Foreign404,
+        Unavailable::Foreign(StatusCode::FORBIDDEN),
         Unavailable::TooLarge(64),
         Unavailable::Malformed,
     ] {
@@ -494,4 +696,21 @@ async fn errors_print_no_id_or_url() {
     assert_no_secrets(&printed(&e));
     assert_no_secrets(&printed(&InvalidId));
     assert_no_secrets(&printed(&UrlError::InvalidId(InvalidId)));
+    for e in [
+        IssuerError::NotABaseUrl,
+        IssuerError::PlainHttp,
+        IssuerError::Userinfo,
+    ] {
+        assert_no_secrets(&printed(&UrlError::Issuer(e)));
+        assert_no_secrets(&printed(&BuildError::Issuer(e)));
+    }
+    // A Rauthy body is not quoted either.
+    let Lookup::Unavailable(e) = parse_user(
+        ID,
+        StatusCode::NOT_FOUND,
+        format!(r#"{{"error":"{ID}","message":"Ada"}}"#).as_bytes(),
+    ) else {
+        panic!("not found");
+    };
+    assert_no_secrets(&printed(&e));
 }

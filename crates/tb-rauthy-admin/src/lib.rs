@@ -10,15 +10,21 @@
 //!   ([`user_url`]), never formatted into a string.
 //! - The `Authorization` header is marked sensitive; [`ApiKey`] and
 //!   [`Client`] print no key with `Debug`.
+//! - The issuer is `https`, or plain `http` on a loopback address alone,
+//!   and carries no username or password ([`check_issuer`]).
 //! - [`Client`] follows no redirects, reads at most [`Config::max_body`]
-//!   bytes, sends the caller's `User-Agent` (Cloudflare in front of Rauthy
-//!   refuses some script agents, its error 1010) and trusts Mozilla's
-//!   roots alone.
+//!   bytes, sends the caller's `User-Agent` (a CDN in front of Rauthy may
+//!   refuse some script agents, for example Cloudflare, error 1010) and
+//!   trusts Mozilla's roots alone.
 //! - Errors never carry the URL (reqwest's through `without_url()`), the
 //!   ID, an answer's body, an email or a name: their texts are fixed.
-//! - Only Rauthy's own 404, with its JSON error body, means an unknown
-//!   user ([`Lookup::NotFound`]); a 404 page of something in front of it
-//!   says nothing about the user.
+//!   `User`'s `Debug` shows neither the ID nor the email and names.
+//! - A 404, 401 or 403 means something about the user or the key only
+//!   with Rauthy's own JSON error body: an unknown user is a 404 with the
+//!   error `NotFound` ([`Lookup::NotFound`]), a refused key a 401 or 403
+//!   ([`Lookup::Unauthorized`]). The same status without it (a page of a
+//!   CDN, a firewall or an access proxy in front of Rauthy) is
+//!   [`Unavailable::Foreign`].
 //!
 //! A caller that sends requests itself (through its own retries and caps)
 //! uses [`user_url`], [`ApiKey::header_value`] and [`parse_user`] without
@@ -103,6 +109,55 @@ impl fmt::Debug for ApiKey {
 #[error("the Rauthy API key is not a valid header value")]
 pub struct InvalidApiKey;
 
+/// Whether `issuer` is one an API key may be sent to: an `http(s)` base
+/// URL, `https` unless its host is a loopback address (`127.0.0.0/8`,
+/// `::1` or `localhost`, as in tests), and without a username or password.
+/// [`user_url`] and [`Client::new`] check it.
+///
+/// # Errors
+///
+/// The rule the issuer breaks; the texts do not quote it.
+pub fn check_issuer(issuer: &Url) -> Result<(), IssuerError> {
+    match issuer.scheme() {
+        "https" => {}
+        "http" if is_loopback(issuer) => {}
+        "http" => return Err(IssuerError::PlainHttp),
+        _ => return Err(IssuerError::NotABaseUrl),
+    }
+    if issuer.cannot_be_a_base() {
+        return Err(IssuerError::NotABaseUrl);
+    }
+    if !issuer.username().is_empty() || issuer.password().is_some() {
+        return Err(IssuerError::Userinfo);
+    }
+    Ok(())
+}
+
+/// Whether the URL's host is `127.0.0.0/8`, `::1` or `localhost`.
+fn is_loopback(url: &Url) -> bool {
+    match url.host() {
+        Some(url::Host::Ipv4(address)) => address.is_loopback(),
+        Some(url::Host::Ipv6(address)) => address.is_loopback(),
+        Some(url::Host::Domain(domain)) => domain.eq_ignore_ascii_case("localhost"),
+        None => false,
+    }
+}
+
+/// An issuer [`check_issuer`] refuses. The texts do not quote it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
+#[non_exhaustive]
+pub enum IssuerError {
+    /// Not `http` or `https`, or a URL that cannot take path segments.
+    #[error("the Rauthy issuer is not an http(s) base URL")]
+    NotABaseUrl,
+    /// Plain `http` on a host that is not a loopback address.
+    #[error("the Rauthy issuer is plain http on a host other than loopback")]
+    PlainHttp,
+    /// A username or password in the URL.
+    #[error("the Rauthy issuer carries a username or password")]
+    Userinfo,
+}
+
 /// `<issuer>users/<id>`: the ID one path segment added to the issuer's
 /// path (with or without its trailing `/`), the issuer's query and
 /// fragment dropped.
@@ -110,20 +165,17 @@ pub struct InvalidApiKey;
 /// # Errors
 ///
 /// [`UrlError::InvalidId`] for an ID not of Rauthy's form,
-/// [`UrlError::NotABaseUrl`] for an issuer that cannot take path segments
-/// (not `http` or `https`).
+/// [`UrlError::Issuer`] for an issuer [`check_issuer`] refuses.
 pub fn user_url(issuer: &Url, id: &str) -> Result<Url, UrlError> {
     if !is_user_id(id) {
         return Err(UrlError::InvalidId(InvalidId));
     }
-    if !matches!(issuer.scheme(), "http" | "https") {
-        return Err(UrlError::NotABaseUrl);
-    }
+    check_issuer(issuer)?;
     let mut url = issuer.clone();
     url.set_query(None);
     url.set_fragment(None);
     url.path_segments_mut()
-        .map_err(|()| UrlError::NotABaseUrl)?
+        .map_err(|()| UrlError::Issuer(IssuerError::NotABaseUrl))?
         .pop_if_empty()
         .push("users")
         .push(id);
@@ -136,13 +188,14 @@ pub fn user_url(issuer: &Url, id: &str) -> Result<Url, UrlError> {
 pub enum UrlError {
     #[error(transparent)]
     InvalidId(#[from] InvalidId),
-    #[error("the Rauthy issuer is not an http(s) base URL")]
-    NotABaseUrl,
+    #[error(transparent)]
+    Issuer(#[from] IssuerError),
 }
 
 /// A user's account, from `GET /auth/v1/users/{id}` (Rauthy 0.37's
 /// `UserResponse`); Rauthy's other fields are ignored. `Debug` shows
-/// neither the email nor the names.
+/// neither the ID nor the email and names, so that a logged [`Lookup`]
+/// does not tell whose account it is.
 #[derive(Clone, PartialEq, Eq, Deserialize)]
 #[non_exhaustive]
 pub struct User {
@@ -182,7 +235,7 @@ impl fmt::Debug for User {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let hidden = |field: &Option<String>| field.as_ref().map(|_| "<redacted>");
         f.debug_struct("User")
-            .field("id", &self.id)
+            .field("id", &"<redacted>")
             .field("email", &hidden(&self.email))
             .field("given_name", &hidden(&self.given_name))
             .field("family_name", &hidden(&self.family_name))
@@ -195,22 +248,26 @@ impl fmt::Debug for User {
 
 /// What Rauthy says about a user ID.
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum Lookup {
     /// `200` with the user's account.
     Found(User),
-    /// Rauthy's own `404` (its JSON error body): no such user.
+    /// Rauthy's own `404`, its JSON error body with the error `NotFound`:
+    /// no such user.
     NotFound,
-    /// `401` or `403`: the API key is refused (expired, revoked, without
-    /// Users: read), or something in front of Rauthy refuses the request.
+    /// Rauthy's own `401` or `403` (its JSON error body): the API key is
+    /// refused (expired, revoked, without Users: read).
     Unauthorized(StatusCode),
-    /// Anything else: no answer, a redirect, a 5xx or 429, another 404,
-    /// an answer over the cap or one that does not parse.
+    /// Anything else: no answer, a redirect, a 5xx or 429, a 404, 401 or
+    /// 403 without Rauthy's error body, an answer over the cap or one that
+    /// does not parse.
     Unavailable(Unavailable),
 }
 
 /// Why there is no answer about the user. The texts are fixed: status and
 /// kind, never the URL, the ID or the body.
 #[derive(Debug, Error)]
+#[non_exhaustive]
 pub enum Unavailable {
     /// No answer, or the answer broke off; reqwest's error without its
     /// URL.
@@ -220,10 +277,12 @@ pub enum Unavailable {
     /// a 5xx, a 429).
     #[error("Rauthy answered HTTP {}", .0.as_u16())]
     Status(StatusCode),
-    /// A 404 without Rauthy's error body: a page of something in front of
-    /// it (Cloudflare's).
-    #[error("HTTP 404 without Rauthy's error body")]
-    Foreign404,
+    /// A 404, 401 or 403 without Rauthy's error body (for a 404, with
+    /// another error than `NotFound`): a page of something in front of it,
+    /// such as a CDN (for example Cloudflare, error 1010), a firewall or an
+    /// access proxy. It says nothing about the user or the key.
+    #[error("HTTP {} without Rauthy's error body", .0.as_u16())]
+    Foreign(StatusCode),
     /// The answer is larger than the cap.
     #[error("Rauthy's answer is larger than {0} bytes")]
     TooLarge(usize),
@@ -232,15 +291,36 @@ pub enum Unavailable {
     Malformed,
 }
 
-/// Rauthy's error body, `{"error", "message"}`.
+/// Rauthy's error body (its `ErrorResponse`), `{"error", "message"}`.
+/// `error` is a variant of its `ErrorResponseType`: a name such as
+/// `"NotFound"`, or an object for one with data (a 401's
+/// `{"WWWAuthenticate": ...}`).
 #[derive(Deserialize)]
 struct ErrorBody {
-    #[expect(dead_code, reason = "only its presence tells Rauthy's 404 apart")]
-    error: String,
+    error: ErrorType,
+    #[expect(dead_code, reason = "required for the shape; never shown")]
+    message: String,
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum ErrorType {
+    Name(String),
+    #[expect(dead_code, reason = "only its presence counts")]
+    WithData(serde_json::Map<String, serde_json::Value>),
+}
+
+/// Rauthy's error body, if `body` is one.
+fn rauthy_error(body: &[u8]) -> Option<ErrorType> {
+    // The serde error is dropped: it may quote the body.
+    serde_json::from_slice::<ErrorBody>(body)
+        .ok()
+        .map(|body| body.error)
 }
 
 /// What Rauthy's answer to `GET users/<id>` means: its status and its body
-/// (as much as the caller read; only a `200` and a `404` need one).
+/// (as much as the caller read; a `200`, `401`, `403` and `404` need
+/// one).
 #[must_use]
 pub fn parse_user(id: &str, status: StatusCode, body: &[u8]) -> Lookup {
     match status {
@@ -249,16 +329,24 @@ pub fn parse_user(id: &str, status: StatusCode, body: &[u8]) -> Lookup {
             Ok(user) if user.id == id => Lookup::Found(user),
             _ => Lookup::Unavailable(Unavailable::Malformed),
         },
-        StatusCode::NOT_FOUND => {
-            if serde_json::from_slice::<ErrorBody>(body).is_ok() {
-                Lookup::NotFound
-            } else {
-                Lookup::Unavailable(Unavailable::Foreign404)
-            }
-        }
-        StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN => Lookup::Unauthorized(status),
+        StatusCode::NOT_FOUND => match rauthy_error(body) {
+            Some(ErrorType::Name(name)) if name == "NotFound" => Lookup::NotFound,
+            _ => Lookup::Unavailable(Unavailable::Foreign(status)),
+        },
+        StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN => match rauthy_error(body) {
+            Some(_) => Lookup::Unauthorized(status),
+            None => Lookup::Unavailable(Unavailable::Foreign(status)),
+        },
         other => Lookup::Unavailable(Unavailable::Status(other)),
     }
+}
+
+/// Whether [`parse_user`] needs the body of an answer of `status`.
+fn needs_body(status: StatusCode) -> bool {
+    matches!(
+        status,
+        StatusCode::OK | StatusCode::NOT_FOUND | StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN
+    )
 }
 
 /// [`Client`]'s settings.
@@ -266,7 +354,7 @@ pub fn parse_user(id: &str, status: StatusCode, body: &[u8]) -> Lookup {
 #[non_exhaustive]
 pub struct Config {
     /// Rauthy's issuer, `https://<host>/auth/v1/`: the API's paths start
-    /// there.
+    /// there. [`Client::new`] refuses one [`check_issuer`] does.
     pub issuer: Url,
     pub api_key: ApiKey,
     /// Sent with every request, such as `<program>/<version>`.
@@ -309,8 +397,8 @@ impl Config {
 /// Why [`Client::new`] builds no client.
 #[derive(Debug, Error)]
 pub enum BuildError {
-    #[error("the Rauthy issuer is not an http(s) base URL")]
-    NotABaseUrl,
+    #[error(transparent)]
+    Issuer(#[from] IssuerError),
     #[error(transparent)]
     ApiKey(#[from] InvalidApiKey),
     #[error("cannot build the HTTP client")]
@@ -342,12 +430,10 @@ impl Client {
     ///
     /// # Errors
     ///
-    /// The issuer cannot take path segments, the key is not a header
-    /// value, or the HTTP client cannot be built.
+    /// [`check_issuer`] refuses the issuer, the key is not a header value,
+    /// or the HTTP client cannot be built.
     pub fn new(config: Config) -> Result<Client, BuildError> {
-        if !matches!(config.issuer.scheme(), "http" | "https") || config.issuer.cannot_be_a_base() {
-            return Err(BuildError::NotABaseUrl);
-        }
+        check_issuer(&config.issuer)?;
         let authorization = config.api_key.header_value()?;
         // `Err` means a provider is installed already, which is fine.
         let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
@@ -381,7 +467,8 @@ impl Client {
     ///
     /// # Panics
     ///
-    /// Never: [`Client::new`] refuses an issuer that [`user_url`] would.
+    /// Never: [`Client::new`] and [`user_url`] check the issuer alike
+    /// ([`check_issuer`]).
     pub async fn get_user(&self, id: &str) -> Result<Lookup, InvalidId> {
         if !is_user_id(id) {
             return Err(InvalidId);
@@ -399,7 +486,7 @@ impl Client {
             Err(e) => return Ok(Lookup::Unavailable(Unavailable::Request(e.without_url()))),
         };
         let status = response.status();
-        if status != StatusCode::OK && status != StatusCode::NOT_FOUND {
+        if !needs_body(status) {
             return Ok(parse_user(id, status, &[]));
         }
         Ok(match read_capped(response, self.max_body).await {
