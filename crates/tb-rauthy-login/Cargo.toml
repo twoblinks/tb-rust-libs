@@ -1,6 +1,6 @@
 [package]
 name = "tb-rauthy-login"
-description = "A web service's login through Rauthy: authorization code with PKCE, the ID token as the session cookie, checked on every request"
+description = "A web service's login through Rauthy: authorization code with PKCE, the ID token as the session cookie, checked on every request; with `sts`, sessions from an STS's bearer tokens"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -34,13 +34,13 @@ rand.workspace = true
 # implicit feature for a dependency that some feature names as
 # `dep:<name>` (a pull request to nix-community/crate2nix).
 reqwest = { workspace = true, features = ["form", "json", "stream"] }
-# The TLS provider for reqwest (ring), installed by `Rauthy::new`.
+# The TLS provider for reqwest (aws-lc-rs), installed by `Rauthy::new`.
 rustls.workspace = true
 secrecy = { workspace = true, features = ["serde"] }
 serde = { workspace = true, features = ["derive"] }
 serde_json.workspace = true
-sts-verify = { workspace = true, optional = true }
 sha2.workspace = true
+sts-verify = { workspace = true, optional = true }
 thiserror.workspace = true
 tokio = { workspace = true, features = ["rt", "sync"] }
 tracing.workspace = true

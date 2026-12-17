@@ -106,7 +106,7 @@ keys there were. The discovery document is fetched once it works, at most
 once per `discovery_floor` (10 seconds) until then.
 
 The HTTP client trusts Mozilla's roots alone, uses no proxy and follows no
-redirects. `Rauthy::new` installs ring as rustls' default provider unless
+redirects. `Rauthy::new` installs aws-lc-rs as rustls' default provider unless
 the process has one; jsonwebtoken comes with its `rust_crypto` backend.
 
 ## Bearer tokens of an STS

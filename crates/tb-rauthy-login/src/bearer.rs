@@ -11,7 +11,9 @@
 
 use http::HeaderValue;
 use sts_verify::Claims;
-use sts_verify::verify::{Verifier, VerifierOptions, VerifyError};
+/// sts-verify's verifier, its options and errors, so that a service
+/// names no sts-verify of its own.
+pub use sts_verify::verify::{Verifier, VerifierOptions, VerifyError};
 
 use crate::{Session, SessionError};
 
@@ -33,6 +35,10 @@ impl Bearer {
     /// # Errors
     ///
     /// The HTTP client cannot be built.
+    ///
+    /// # Panics
+    ///
+    /// `scope` is empty or has white space: no token could hold it.
     pub fn new(
         issuer: &str,
         audience: &str,
@@ -44,9 +50,18 @@ impl Bearer {
         Ok(Bearer::with_verifier(Verifier::new(&options)?, scope))
     }
 
-    /// With a verifier made elsewhere (tests: keys from a `KeySource`).
+    /// With a verifier made elsewhere (other options; tests: keys from a
+    /// `KeySource`).
+    ///
+    /// # Panics
+    ///
+    /// `scope` is empty or has white space: no token could hold it.
     #[must_use]
     pub fn with_verifier(verifier: Verifier, scope: &str) -> Bearer {
+        assert!(
+            !scope.is_empty() && !scope.contains(char::is_whitespace),
+            "a bearer scope is one non-empty word"
+        );
         Bearer {
             verifier,
             scope: scope.to_owned(),
@@ -239,6 +254,15 @@ MC4CAQAwBQYDK2VwBCIEIHcOf53ZsYEQlV3gojnKPSPoVEa28FXv8j1+EkKUrRZn
                 .await,
             Err(SessionError::Unavailable(_))
         ));
+    }
+
+    #[test]
+    #[should_panic(expected = "one non-empty word")]
+    fn an_empty_scope() {
+        let _ = Bearer::with_verifier(
+            Verifier::with_source(ISSUER, AUDIENCE, Arc::new(TestKeys)),
+            "",
+        );
     }
 
     #[test]
