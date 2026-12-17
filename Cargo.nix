@@ -39,7 +39,7 @@
   # also options (`rootFeatures`, `targetFeatures`, `extraTargetFlags`,
   # `buildRustCrateForPkgs`, `defaultCrateOverrides`) beat the modules if
   # passed. See
-  # https://nix-community.github.io/crate2nix/30_building/36_crate2nix_config/
+  # https://nix-community.github.io/crate2nix/30_building/20_crate2nix_config/
   crate2nixConfig ? [ ],
   # A file with a `crate2nixConfig` module, used if it exists; `null` for
   # none. A file that is passed must exist.
@@ -71,7 +71,9 @@ let
   #
   # * "public" attributes that we attempt to keep stable with new versions of
   #   crate2nix: `rootCrate` (if there is a root crate), `workspaceMembers`,
-  #   `checks`, `allWorkspaceMembersChecks`, `allWorkspaceMembers`,
+  #   `checks`, `allWorkspaceMembersChecks`,
+  #   `allWorkspaceMembersTestBuildOnly`, `allWorkspaceMembers`,
+  #   `crateGraph`, `crateGraphJson`,
   #   `registries` (with alternative registries), `defaultLocalCratesFileset`,
   #   `crate2nixConfig`, `crate2nixConfigCrates`, `crate2nixConfigLayers`.
   # * `rootCrate` and each of `workspaceMembers.<name>` have: `packageId`,
@@ -9023,6 +9025,8 @@ let
             unused_qualifications = "warn";
           };
         };
+        hasLib = true;
+        sourceRoots = [ "src/lib.rs" ];
         localCrate = "/crates/sts-check";
         dependencies = [
           {
@@ -9087,6 +9091,8 @@ let
             unused_qualifications = "warn";
           };
         };
+        hasLib = true;
+        sourceRoots = [ "src/lib.rs" ];
         localCrate = "/crates/sts-verify";
         dependencies = [
           "base32"
@@ -9410,6 +9416,8 @@ let
             unused_qualifications = "warn";
           };
         };
+        hasLib = true;
+        sourceRoots = [ "src/lib.rs" ];
         localCrate = "/crates/tb-duration";
         dependencies = [
           {
@@ -9468,6 +9476,8 @@ let
             unused_qualifications = "warn";
           };
         };
+        hasLib = true;
+        sourceRoots = [ "src/lib.rs" ];
         localCrate = "/crates/tb-guest-net";
         dependencies = [
           {
@@ -9573,6 +9583,8 @@ let
             unused_qualifications = "warn";
           };
         };
+        hasLib = true;
+        sourceRoots = [ "src/lib.rs" ];
         localCrate = "/crates/tb-log-files";
         dependencies = [
           "dirs"
@@ -9639,6 +9651,8 @@ let
             unused_qualifications = "warn";
           };
         };
+        hasLib = true;
+        integrationTestNames = [ "init" ];
         testTargets = [
           {
             name = "init";
@@ -9649,6 +9663,10 @@ let
               "log"
             ];
           }
+        ];
+        sourceRoots = [
+          "src/lib.rs"
+          "tests/init.rs"
         ];
         localCrate = "/crates/tb-logging";
         dependencies = [
@@ -9856,6 +9874,8 @@ let
             unused_qualifications = "warn";
           };
         };
+        hasLib = true;
+        sourceRoots = [ "src/lib.rs" ];
         localCrate = "/crates/tb-rauthy-login";
         dependencies = [
           {
@@ -10007,6 +10027,8 @@ let
             unused_qualifications = "warn";
           };
         };
+        hasLib = true;
+        sourceRoots = [ "src/lib.rs" ];
         localCrate = "/crates/tb-retry";
         dependencies = [
           {
@@ -15530,9 +15552,16 @@ in
 # without calling the library (e.g. `callPackage` or `nix flake show` on a
 # file whose library is missing).
 {
-  inherit (cargoNix) workspaceMembers checks allWorkspaceMembersChecks;
+  inherit (cargoNix)
+    workspaceMembers
+    checks
+    allWorkspaceMembersChecks
+    allWorkspaceMembersTestBuildOnly
+    ;
   inherit (cargoNix)
     allWorkspaceMembers
+    crateGraph
+    crateGraphJson
     defaultLocalCratesFileset
     crate2nixConfig
     crate2nixConfigCrates
