@@ -14,7 +14,7 @@ Rauthy and checking tokens of the twoblinks STS. Each is a crate in
 | [tb-guest-net](crates/tb-guest-net/) | A guest VM's network relays on a WebSocket: Wisp v1, and QEMU's socket netdev with a network stack (smoltcp); to the hosts a policy allows (the public internet: `PublicPolicy`), within limits per relay, owner and WebSocket |
 | [tb-log-files](crates/tb-log-files/) | A desktop program's log files: a file per day in the platform's place for logs, the newest kept; the tracing layer that writes them and the newest file for a log viewer; its logging set up (window, terminal interface or command; feature `setup`) |
 | [tb-logging](crates/tb-logging/) | Tracing for a service's `main`: text on a terminal, the journal under systemd, else JSON lines; each record with its source and the process's commit, repository, crate and executable |
-| [tb-rauthy-login](crates/tb-rauthy-login/) | A web service's login through [Rauthy](https://github.com/sebadob/rauthy): authorization code with PKCE, the ID token as the session cookie, checked on every request, with Rauthy's keys cached |
+| [tb-rauthy-login](crates/tb-rauthy-login/) | A web service's login through [Rauthy](https://github.com/sebadob/rauthy): authorization code with PKCE, the ID token as the session cookie, checked on every request, with Rauthy's keys cached; with `sts`, a person's session from an STS bearer token checked by sts-verify |
 | [tb-retry](crates/tb-retry/) | Retrying with doubling, jittered pauses; until a deadline (fixed, or started at the first failure) for temporary failures only; errors with their sources; reqwest, tokio-postgres and deadpool classifiers (features `http`, `postgres`, `deadpool`) |
 
 ## Use

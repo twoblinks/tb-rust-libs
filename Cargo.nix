@@ -9832,6 +9832,11 @@ let
             name = "sha2";
             packageId = "sha2 0.10.9";
           }
+          {
+            name = "sts-verify";
+            packageId = "sts-verify";
+            optional = true;
+          }
           "thiserror"
           {
             name = "tokio";
@@ -9881,7 +9886,14 @@ let
             ];
           }
         ];
-
+        features = {
+          "default" = [ "sts" ];
+          "sts" = [ "dep:sts-verify" ];
+        };
+        resolvedDefaultFeatures = [
+          "default"
+          "sts"
+        ];
       };
       "tb-retry" = rec {
         crateName = "tb-retry";

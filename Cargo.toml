@@ -60,6 +60,7 @@ axum = { version = "0.8", default-features = false }
 tb-logging = { path = "crates/tb-logging", version = "0.1.0" }
 # sts-verify's checks of a token.
 sts-check = { path = "crates/sts-check", version = "0.1.0" }
+sts-verify = { path = "crates/sts-verify", version = "0.1.0" }
 # Tests
 log = "0.4"
 toml = "1"

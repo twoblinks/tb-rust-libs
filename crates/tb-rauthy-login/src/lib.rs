@@ -17,10 +17,14 @@
 //! - [`Cookies`]: the names and `Set-Cookie` values of the service's
 //!   cookies, and reading one from a request ([`cookie_value`]).
 //! - [`next_path`]: where a login may end, a path of the service itself.
+//! - [`bearer`] (feature `sts`): a person's session from an STS's bearer
+//!   token instead of a login.
 //!
 //! The HTTP routes and pages stay the service's: this crate has no web
 //! framework.
 
+#[cfg(feature = "sts")]
+pub mod bearer;
 mod cookies;
 
 pub use cookies::{Cookies, LOGIN, MAX_SERVICE, SESSION, cookie_value};
