@@ -106,5 +106,22 @@ keys there were. The discovery document is fetched once it works, at most
 once per `discovery_floor` (10 seconds) until then.
 
 The HTTP client trusts Mozilla's roots alone, uses no proxy and follows no
-redirects. `Rauthy::new` installs ring as rustls' default provider unless
+redirects. `Rauthy::new` installs aws-lc-rs as rustls' default provider unless
 the process has one; jsonwebtoken comes with its `rust_crypto` backend.
+
+## Bearer tokens of an STS
+
+With the feature `sts` (on by default), `bearer::Bearer` gives a session
+for a bearer token instead of a login, for programs and headless browsers
+that send a person's STS token with each request. sts-verify checks the
+token (signature, `iss`, `aud`, `exp`, `nbf`); it must name a person
+(`sub` `user:<Rauthy's user ID>`) and hold the service's scope. The
+session has the same `sub` as the person's login, and no name, email or
+roles.
+
+```rust
+let bearer = Bearer::new(sts_issuer, "example", "example:use", user_agent)?;
+if let Some(token) = headers.get(AUTHORIZATION).and_then(bearer::token) {
+    let session = bearer.session(token).await?; // Invalid, Forbidden, Unavailable
+}
+```
