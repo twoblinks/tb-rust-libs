@@ -44,6 +44,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 pub use tracing_subscriber::EnvFilter;
+use tracing_subscriber::filter::{LevelFilter, Targets};
 #[cfg(feature = "json")]
 use tracing_subscriber::fmt::format::JsonFields;
 use tracing_subscriber::fmt::writer::BoxMakeWriter;
@@ -349,7 +350,10 @@ impl Logging {
     /// and the panic record (`tb_logging::panic`) through, also with
     /// `RUST_LOG=off`: a filter that names only the binary's crate would
     /// drop them, and they say why records lack the journal's fields or the
-    /// commit, or why the process ended.
+    /// commit, or why the process ended. Some targets log secrets at trace:
+    /// those are logged at debug at most, whatever the filter says (the
+    /// `CONNECT` of async-nats, with the connection's token, target
+    /// `async_nats::connection`).
     ///
     /// # Panics
     ///
@@ -429,6 +433,13 @@ impl Logging {
         let (layer, output) = chosen.unwrap_or_else(|| (text(), Output::Text));
         let mut layers = self.layers;
         layers.insert(0, layer);
+        // Each layer on its own: a filter of all layers (beside the
+        // EnvFilter) would change the type that `layer` takes.
+        let most = filter.max_level_hint().unwrap_or(LevelFilter::TRACE);
+        let layers: Vec<BoxedLayer> = layers
+            .into_iter()
+            .map(|layer| layer.with_filter(capped(most)).boxed())
+            .collect();
         tracing_subscriber::registry()
             .with(filter)
             .with(layers)
@@ -507,6 +518,25 @@ impl<S: tracing::Subscriber> tracing_subscriber::Layer<S> for Journaled {
             LAST_RECORD.fetch_max(nanos + 1, Ordering::Relaxed);
         }
     }
+}
+
+/// Targets whose records below a level carry secrets, and that level:
+/// they are logged at most at it, whatever the filter says (also
+/// `RUST_LOG=trace`, also a directive for the target itself). async-nats
+/// logs each `CONNECT`, with the connection's token or password, at trace
+/// ("write operation: CONNECT").
+const CAPPED: &[(&str, LevelFilter)] = &[("async_nats::connection", LevelFilter::DEBUG)];
+
+/// The filter of each layer: [`CAPPED`], everything else up to `most`,
+/// the most the `EnvFilter` lets through. Not more: the subscriber's
+/// level (`LevelFilter::current`, against which the `log` crate's records
+/// are checked first) is the most its filters let through.
+fn capped(most: LevelFilter) -> Targets {
+    Targets::new().with_default(most).with_targets(
+        CAPPED
+            .iter()
+            .map(|&(target, level)| (target, level.min(most))),
+    )
 }
 
 /// The target of the warnings about the setup, which the filter lets through.

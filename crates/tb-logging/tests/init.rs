@@ -33,7 +33,7 @@ fn child() {
             setup = setup.writer(tb_logging::Writer::Discard);
         }
         setup.init()
-    } else if mode == "layer" || mode.starts_with("discard") {
+    } else if mode == "layer" || mode == "secrets" || mode.starts_with("discard") {
         let file = std::fs::File::create(std::env::var_os(LAYER_FILE).unwrap()).unwrap();
         let mut setup = tb_logging::Logging::new(tb_logging::built_in!()).layer(
             tracing_subscriber::fmt::layer()
@@ -81,6 +81,17 @@ fn child() {
         "layer" | "discard" => {
             tracing::warn!("to both");
             tracing::debug!("filtered out");
+        }
+        "secrets" => {
+            // The level that `log`'s records and the callsites are checked
+            // against first: the filter's, not raised by the cap.
+            eprintln!(
+                "max level {}",
+                tracing::level_filters::LevelFilter::current()
+            );
+            tracing::trace!(target: "async_nats::connection", "the token");
+            tracing::debug!(target: "async_nats::connection", "a debug record");
+            tracing::trace!(target: "async_nats::other", "another target");
         }
         "init" | "inherited" => {}
         other => panic!("unknown mode {other}"),
@@ -414,4 +425,46 @@ fn discard_still_shows_a_panic_on_stderr() {
     assert!(lines.is_empty(), "{lines:#?}");
     assert!(stderr.contains("panicked at"), "{stderr}");
     assert!(text.contains("panicked: on purpose"), "{text}");
+}
+
+#[test]
+fn async_nats_connect_with_its_token_is_never_logged() {
+    for filter in [
+        "trace",
+        "async_nats::connection=trace",
+        "info,async_nats=trace",
+    ] {
+        let file = std::env::temp_dir().join(format!("logging-secrets-{}", std::process::id()));
+        let (lines, stderr, status) = run_with("secrets", None, |c| {
+            c.env(LAYER_FILE, &file).env("RUST_LOG", filter);
+        });
+        let text = std::fs::read_to_string(&file).unwrap();
+        std::fs::remove_file(&file).unwrap();
+        assert!(status.success(), "{stderr}");
+        // Not in the output nor in an added layer.
+        assert!(!stderr.contains("the token"), "{filter}: {stderr}");
+        assert!(!text.contains("the token"), "{filter}: {text}");
+        line_with(&lines, "a debug record");
+        assert!(text.contains("a debug record"), "{filter}: {text}");
+    }
+    // The other targets as the filter says.
+    let file = std::env::temp_dir().join(format!("logging-secrets-{}", std::process::id()));
+    let (lines, _, _) = run_with("secrets", None, |c| {
+        c.env(LAYER_FILE, &file).env("RUST_LOG", "trace");
+    });
+    std::fs::remove_file(&file).unwrap();
+    line_with(&lines, "another target");
+}
+
+#[test]
+fn the_cap_raises_no_level() {
+    let file = std::env::temp_dir().join(format!("logging-cap-{}", std::process::id()));
+    let (lines, stderr, status) = run_with("secrets", None, |c| {
+        c.env(LAYER_FILE, &file);
+    });
+    std::fs::remove_file(&file).unwrap();
+    assert!(status.success(), "{stderr}");
+    // `info` by default: the debug record stays out.
+    assert!(lines.is_empty(), "{lines:#?}");
+    assert!(stderr.contains("max level info"), "{stderr}");
 }
