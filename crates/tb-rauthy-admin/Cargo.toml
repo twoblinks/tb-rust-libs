@@ -1,0 +1,32 @@
+[package]
+name = "tb-rauthy-admin"
+description = "A user of Rauthy's admin API by ID, with an API key: the ID one path segment, no redirects, a body cap, errors without the URL"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+# The features as tb-rauthy-login asks for them, and for the same reason
+# (its Cargo.toml): crate2nix 0.15 resolves reqwest again for a later
+# dependent and then turns on aws-lc-rs in rustls without its crate.
+# TODO: drop `form`, `json` and `stream` with tb-rauthy-login's.
+reqwest = { workspace = true, features = ["form", "json", "stream"] }
+# The TLS provider for reqwest (aws-lc-rs), installed by `Client::new`.
+rustls.workspace = true
+secrecy.workspace = true
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+thiserror.workspace = true
+url.workspace = true
+# Mozilla's roots, the only ones the client trusts.
+webpki-root-certs.workspace = true
+
+[dev-dependencies]
+# A stand-in Rauthy.
+axum = { workspace = true, features = ["http1", "json", "tokio"] }
+tokio = { workspace = true, features = ["io-util", "macros", "net", "rt-multi-thread"] }
+
+[lints]
+workspace = true
