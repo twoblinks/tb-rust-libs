@@ -83,6 +83,12 @@ fn child() {
             tracing::debug!("filtered out");
         }
         "secrets" => {
+            // The level that `log`'s records and the callsites are checked
+            // against first: the filter's, not raised by the cap.
+            eprintln!(
+                "max level {}",
+                tracing::level_filters::LevelFilter::current()
+            );
             tracing::trace!(target: "async_nats::connection", "the token");
             tracing::debug!(target: "async_nats::connection", "a debug record");
             tracing::trace!(target: "async_nats::other", "another target");
@@ -460,4 +466,5 @@ fn the_cap_raises_no_level() {
     assert!(status.success(), "{stderr}");
     // `info` by default: the debug record stays out.
     assert!(lines.is_empty(), "{lines:#?}");
+    assert!(stderr.contains("max level info"), "{stderr}");
 }

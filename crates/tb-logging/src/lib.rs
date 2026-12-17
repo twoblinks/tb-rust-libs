@@ -435,9 +435,10 @@ impl Logging {
         layers.insert(0, layer);
         // Each layer on its own: a filter of all layers (beside the
         // EnvFilter) would change the type that `layer` takes.
+        let most = filter.max_level_hint().unwrap_or(LevelFilter::TRACE);
         let layers: Vec<BoxedLayer> = layers
             .into_iter()
-            .map(|layer| layer.with_filter(capped()).boxed())
+            .map(|layer| layer.with_filter(capped(most)).boxed())
             .collect();
         tracing_subscriber::registry()
             .with(filter)
@@ -526,12 +527,16 @@ impl<S: tracing::Subscriber> tracing_subscriber::Layer<S> for Journaled {
 /// ("write operation: CONNECT").
 const CAPPED: &[(&str, LevelFilter)] = &[("async_nats::connection", LevelFilter::DEBUG)];
 
-/// The filter of each layer: [`CAPPED`], everything else as the
-/// `EnvFilter` lets it through.
-fn capped() -> Targets {
-    Targets::new()
-        .with_default(LevelFilter::TRACE)
-        .with_targets(CAPPED.iter().copied())
+/// The filter of each layer: [`CAPPED`], everything else up to `most`,
+/// the most the `EnvFilter` lets through. Not more: the subscriber's
+/// level (`LevelFilter::current`, against which the `log` crate's records
+/// are checked first) is the most its filters let through.
+fn capped(most: LevelFilter) -> Targets {
+    Targets::new().with_default(most).with_targets(
+        CAPPED
+            .iter()
+            .map(|&(target, level)| (target, level.min(most))),
+    )
 }
 
 /// The target of the warnings about the setup, which the filter lets through.
