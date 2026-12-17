@@ -6,7 +6,10 @@ Tracing for a service, set up once at the start of `main`:
 tb_logging::init!();
 ```
 
-`RUST_LOG` (else `info`) selects the records. Where they go:
+`RUST_LOG` (else `info`) selects the records, except for targets known
+to log secrets at trace: those are logged at debug at most, whatever the
+filter says (async-nats' `async_nats::connection`, whose `CONNECT` record
+holds the connection's token). Where they go:
 
 | Where | Output | What |
 |---|---|---|
