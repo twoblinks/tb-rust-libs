@@ -121,6 +121,7 @@ let
       "tb-guest-net" = "tb-guest-net";
       "tb-log-files" = "tb-log-files";
       "tb-logging" = "tb-logging";
+      "tb-rauthy-admin" = "tb-rauthy-admin";
       "tb-rauthy-login" = "tb-rauthy-login";
       "tb-retry" = "tb-retry";
     };
@@ -9723,6 +9724,101 @@ let
           "json"
           "log"
         ];
+      };
+      "tb-rauthy-admin" = rec {
+        crateName = "tb-rauthy-admin";
+        version = "0.1.0";
+        edition = "2024";
+        readme = "README.md";
+        cargoLints = {
+          clippy = {
+            all = {
+              level = "warn";
+              priority = -1;
+            };
+            allow_attributes = "warn";
+            allow_attributes_without_reason = "warn";
+            as_conversions = "warn";
+            dbg_macro = "warn";
+            multiple_unsafe_ops_per_block = "warn";
+            pedantic = {
+              level = "warn";
+              priority = -1;
+            };
+            todo = "warn";
+            undocumented_unsafe_blocks = "warn";
+            unimplemented = "warn";
+          };
+          rust = {
+            missing_debug_implementations = "warn";
+            rust_2018_idioms = {
+              level = "warn";
+              priority = -1;
+            };
+            unreachable_pub = "warn";
+            unsafe_code = "deny";
+            unused_lifetimes = "warn";
+            unused_qualifications = "warn";
+          };
+        };
+        hasLib = true;
+        sourceRoots = [ "src/lib.rs" ];
+        localCrate = "/crates/tb-rauthy-admin";
+        dependencies = [
+          {
+            name = "reqwest";
+            packageId = "reqwest";
+            usesDefaultFeatures = false;
+            features = [
+              "rustls-no-provider"
+              "form"
+              "json"
+              "stream"
+            ];
+          }
+          {
+            name = "rustls";
+            packageId = "rustls";
+            usesDefaultFeatures = false;
+            features = [
+              "aws_lc_rs"
+              "std"
+            ];
+          }
+          "secrecy"
+          {
+            name = "serde";
+            packageId = "serde";
+            features = [ "derive" ];
+          }
+          "serde_json"
+          "thiserror"
+          "url"
+          "webpki-root-certs"
+        ];
+        devDependencies = [
+          {
+            name = "axum";
+            packageId = "axum";
+            usesDefaultFeatures = false;
+            features = [
+              "http1"
+              "json"
+              "tokio"
+            ];
+          }
+          {
+            name = "tokio";
+            packageId = "tokio";
+            features = [
+              "io-util"
+              "macros"
+              "net"
+              "rt-multi-thread"
+            ];
+          }
+        ];
+
       };
       "tb-rauthy-login" = rec {
         crateName = "tb-rauthy-login";
