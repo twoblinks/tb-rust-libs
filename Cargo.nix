@@ -72,8 +72,8 @@ let
   # * "public" attributes that we attempt to keep stable with new versions of
   #   crate2nix: `rootCrate` (if there is a root crate), `workspaceMembers`,
   #   `checks`, `allWorkspaceMembersChecks`,
-  #   `allWorkspaceMembersTestBuildOnly`, `allWorkspaceMembers`,
-  #   `crateGraph`, `crateGraphJson`,
+  #   `allWorkspaceMembersTestBuildOnly`, `allWorkspaceMembersDoc`,
+  #   `allWorkspaceMembers`, `crateGraph`, `crateGraphJson`,
   #   `registries` (with alternative registries), `defaultLocalCratesFileset`,
   #   `crate2nixConfig`, `crate2nixConfigCrates`, `crate2nixConfigLayers`.
   # * `rootCrate` and each of `workspaceMembers.<name>` have: `packageId`,
@@ -9026,6 +9026,8 @@ let
           };
         };
         hasLib = true;
+        examples = [ ];
+        benches = [ ];
         sourceRoots = [ "src/lib.rs" ];
         localCrate = "/crates/sts-check";
         dependencies = [
@@ -9092,6 +9094,8 @@ let
           };
         };
         hasLib = true;
+        examples = [ ];
+        benches = [ ];
         sourceRoots = [ "src/lib.rs" ];
         localCrate = "/crates/sts-verify";
         dependencies = [
@@ -9417,6 +9421,8 @@ let
           };
         };
         hasLib = true;
+        examples = [ ];
+        benches = [ ];
         sourceRoots = [ "src/lib.rs" ];
         localCrate = "/crates/tb-duration";
         dependencies = [
@@ -9477,6 +9483,8 @@ let
           };
         };
         hasLib = true;
+        examples = [ ];
+        benches = [ ];
         sourceRoots = [ "src/lib.rs" ];
         localCrate = "/crates/tb-guest-net";
         dependencies = [
@@ -9584,6 +9592,8 @@ let
           };
         };
         hasLib = true;
+        examples = [ ];
+        benches = [ ];
         sourceRoots = [ "src/lib.rs" ];
         localCrate = "/crates/tb-log-files";
         dependencies = [
@@ -9664,6 +9674,8 @@ let
             ];
           }
         ];
+        examples = [ ];
+        benches = [ ];
         sourceRoots = [
           "src/lib.rs"
           "tests/init.rs"
@@ -9780,6 +9792,8 @@ let
           };
         };
         hasLib = true;
+        examples = [ ];
+        benches = [ ];
         sourceRoots = [ "src/lib.rs" ];
         localCrate = "/crates/tb-rauthy-admin";
         dependencies = [
@@ -9875,6 +9889,8 @@ let
           };
         };
         hasLib = true;
+        examples = [ ];
+        benches = [ ];
         sourceRoots = [ "src/lib.rs" ];
         localCrate = "/crates/tb-rauthy-login";
         dependencies = [
@@ -10028,6 +10044,8 @@ let
           };
         };
         hasLib = true;
+        examples = [ ];
+        benches = [ ];
         sourceRoots = [ "src/lib.rs" ];
         localCrate = "/crates/tb-retry";
         dependencies = [
@@ -15557,6 +15575,7 @@ in
     checks
     allWorkspaceMembersChecks
     allWorkspaceMembersTestBuildOnly
+    allWorkspaceMembersDoc
     ;
   inherit (cargoNix)
     allWorkspaceMembers
