@@ -46,10 +46,10 @@
       },
       "locked": {
         "dir": "nix",
-        "lastModified": 1797552801,
-        "narHash": "sha256-9jWkTOm4xmbljNnKXhZrkzVsfufNBx0d4Q4ULXLhE9g=",
+        "lastModified": 1797624632,
+        "narHash": "sha256-axgC9ClG7FN0mMYVQqE6xM9StiSx8JE1RkJDTjMUZwc=",
         "ref": "refs/heads/main",
-        "rev": "414ca00677ccc16ead64f9b892599913b83235d7",
+        "rev": "711914b091ce8896322f8a609b4604569d6d5461",
         "shallow": true,
         "type": "git",
         "url": "https://github.com/twoblinks/conventions"
@@ -64,16 +64,16 @@
     "crate2nix": {
       "flake": false,
       "locked": {
-        "lastModified": 1797547813,
-        "narHash": "sha256-SPLq/0ghQSr2PTrRf1nyDz+OkK2NRYWptOGoQTdloWI=",
+        "lastModified": 1797605884,
+        "narHash": "sha256-hcZMcQCLuqfSz8RpL4stO3xNaWTGFazHmDk4MOEeQoA=",
         "ref": "refs/heads/master",
-        "rev": "d672fe8b022034b5c3bd102b325df9deef9c7c7d",
+        "rev": "8a067aa7834c4bb1e0816ffae4afa539ec94f19c",
         "shallow": true,
         "type": "git",
         "url": "https://github.com/nix-community/crate2nix"
       },
       "original": {
-        "rev": "d672fe8b022034b5c3bd102b325df9deef9c7c7d",
+        "rev": "8a067aa7834c4bb1e0816ffae4afa539ec94f19c",
         "shallow": true,
         "type": "git",
         "url": "https://github.com/nix-community/crate2nix"
@@ -90,10 +90,10 @@
         ]
       },
       "locked": {
-        "lastModified": 1797386717,
-        "narHash": "sha256-2mOv+iADHthGudua47k93zLVeMyb23pFHTNLpfVqjp8=",
+        "lastModified": 1797511324,
+        "narHash": "sha256-Fr6SIBi9wFWXQQyuuZhwBDgC2AM4iIvbANyMtkPq9/U=",
         "ref": "refs/heads/main",
-        "rev": "2c8aa5a4973099bf80e8664a6203ac5f35341036",
+        "rev": "921b377ea827e224bf2b590aabcd2c13fca0e744",
         "shallow": true,
         "type": "git",
         "url": "https://github.com/nix-community/fenix"
@@ -140,10 +140,10 @@
         "systems": "systems"
       },
       "locked": {
-        "lastModified": 1797484138,
-        "narHash": "sha256-haTAgqYAvsFsKxnlyjUzSDGZiHhM/m+kA44BgQLnKvs=",
+        "lastModified": 1797582095,
+        "narHash": "sha256-C4DH/Z2UNOUzztHhTkQ7xDqcH174ocOLF0zT4P0WZrU=",
         "ref": "refs/heads/main",
-        "rev": "4c38182705abbceb60ade2a401c1d912635e3dbc",
+        "rev": "ff17fffdfd6b26ab40b400a94be327e45323b4cd",
         "shallow": true,
         "type": "git",
         "url": "https://github.com/numtide/llm-agents.nix"
@@ -156,10 +156,10 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1797330049,
-        "narHash": "sha256-SLcNXthx/POOy9VnQ0bF5uYRz3e6WL+MZzaslFSGesA=",
+        "lastModified": 1797538450,
+        "narHash": "sha256-L+QR2/Mrnz3s/osFfYnHwhWvRuLm4gRwi0CdcWtnN8Y=",
         "ref": "nixos-26.11",
-        "rev": "1a164748c5d5451df848db85587cb879247d700a",
+        "rev": "d33083e70a19ddc785e800fe616d5458c4651efb",
         "shallow": true,
         "type": "git",
         "url": "https://github.com/NixOS/nixpkgs"
