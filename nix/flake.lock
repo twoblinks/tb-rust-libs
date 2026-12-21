@@ -46,10 +46,10 @@
       },
       "locked": {
         "dir": "nix",
-        "lastModified": 1797624632,
-        "narHash": "sha256-axgC9ClG7FN0mMYVQqE6xM9StiSx8JE1RkJDTjMUZwc=",
+        "lastModified": 1797802299,
+        "narHash": "sha256-ri/CUkp0X6ELhwQOOldSZJYoklGa+XG1rgydZnyS39Q=",
         "ref": "refs/heads/main",
-        "rev": "711914b091ce8896322f8a609b4604569d6d5461",
+        "rev": "f8967acc30ee6df503b7cedd17e6e521e4d2d78a",
         "shallow": true,
         "type": "git",
         "url": "https://github.com/twoblinks/conventions"
@@ -64,16 +64,16 @@
     "crate2nix": {
       "flake": false,
       "locked": {
-        "lastModified": 1797605884,
-        "narHash": "sha256-hcZMcQCLuqfSz8RpL4stO3xNaWTGFazHmDk4MOEeQoA=",
+        "lastModified": 1797791627,
+        "narHash": "sha256-PAZu7Ft0SDIhsaoAoWpRIohfYzn3genSGt8fFCPzXDk=",
         "ref": "refs/heads/master",
-        "rev": "8a067aa7834c4bb1e0816ffae4afa539ec94f19c",
+        "rev": "2142ab1db448fa8a42d1aa1166ecb425c2ba52e6",
         "shallow": true,
         "type": "git",
         "url": "https://github.com/nix-community/crate2nix"
       },
       "original": {
-        "rev": "8a067aa7834c4bb1e0816ffae4afa539ec94f19c",
+        "rev": "2142ab1db448fa8a42d1aa1166ecb425c2ba52e6",
         "shallow": true,
         "type": "git",
         "url": "https://github.com/nix-community/crate2nix"
@@ -140,10 +140,10 @@
         "systems": "systems"
       },
       "locked": {
-        "lastModified": 1797582095,
-        "narHash": "sha256-C4DH/Z2UNOUzztHhTkQ7xDqcH174ocOLF0zT4P0WZrU=",
+        "lastModified": 1797669459,
+        "narHash": "sha256-CkjtoD46N4HKVRmqHQ7hj6t7QiftFriNHWSqjAJBFXA=",
         "ref": "refs/heads/main",
-        "rev": "ff17fffdfd6b26ab40b400a94be327e45323b4cd",
+        "rev": "fe23bbbc3df0bccf203d3ed8117749e563c7956b",
         "shallow": true,
         "type": "git",
         "url": "https://github.com/numtide/llm-agents.nix"
