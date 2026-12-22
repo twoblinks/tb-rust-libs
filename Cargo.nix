@@ -74,7 +74,7 @@ let
   #   `checks`, `allWorkspaceMembersChecks`,
   #   `allWorkspaceMembersTestBuildOnly`, `allWorkspaceMembersDevInputs`,
   #   `allWorkspaceMembersDoc`, `allWorkspaceMembers`, `crateGraph`,
-  #   `crateGraphJson`,
+  #   `crateGraphJson`, `rustProjectJson` (for rust-analyzer),
   #   `registries` (with alternative registries), `defaultLocalCratesFileset`,
   #   `crate2nixConfig`, `crate2nixConfigCrates`, `crate2nixConfigLayers`.
   # * `rootCrate` and each of `workspaceMembers.<name>` have: `packageId`,
@@ -296,6 +296,7 @@ let
         links = "aws_lc_rs_1_20_0_sys";
         readme = "README.md";
         sha256 = "1a3vnvhyqz2nhgizx5rwqfp1j5542lbri2l5f7dgdiyx4a3xrfrd";
+        hasBuildScript = true;
         authors = [ "AWS-LibCrypto" ];
         dependencies = [
           {
@@ -345,6 +346,7 @@ let
         links = "aws_lc_0_48_0";
         readme = "README.md";
         sha256 = "0qr51r7lcqbbrqjvawyrj3gxa7l9ggb4yrlf0g6hdj7f2dg9bv42";
+        hasBuildScript = true;
         build = "builder/main.rs";
         authors = [ "AWS-LC" ];
         buildDependencies = [
@@ -679,6 +681,7 @@ let
         edition = "2024";
         readme = "README.md";
         sha256 = "1mk4cbarp61njvjbvvvg3sw9jgfz77zp76djzw03v6yxhzl7kzk8";
+        hasBuildScript = true;
         authors = [
           "Jack O'Connor <oconnor663@gmail.com>"
           "Samuel Neves"
@@ -1000,6 +1003,7 @@ let
         edition = "2021";
         readme = "README";
         sha256 = "1dspvd3vvml6bff86h3gmagrf55lk3v4fvc1nx045647w0fpykhl";
+        hasBuildScript = true;
         authors = [ "Cesar Eduardo Barros <cesarb@cesarb.eti.br>" ];
         buildDependencies = [
           "rustversion"
@@ -1105,6 +1109,7 @@ let
         edition = "2024";
         readme = "README.md";
         sha256 = "0kxsm8x6qca563r04815yb4j49afvj7zh6k7ypzixagw7gspaa3r";
+        hasBuildScript = true;
         authors = [ "RustCrypto Developers" ];
         dependencies = [
           {
@@ -1170,6 +1175,7 @@ let
         edition = "2021";
         readme = "README.md";
         sha256 = "1ilan2nw7fvka8hki80fr57a5dgd4mvcsvwq60437j6yvlwyw7m3";
+        hasBuildScript = true;
         features = {
           "default" = [ "std" ];
           "loom" = [ "dep:loom" ];
@@ -1377,6 +1383,7 @@ let
         edition = "2024";
         readme = "README.md";
         sha256 = "0vsizwph4h6ysh5w5fkz064syiqm9yfymx8cmijys9knkddamhcl";
+        hasBuildScript = true;
         authors = [
           "Isis Lovecruft <isis@patternsinthevoid.net>"
           "Henry de Valence <hdevalence@hdevalence.ca>"
@@ -1540,6 +1547,7 @@ let
         links = "defmt";
         readme = "README.md";
         sha256 = "1qg3w0w7f0fn74xp60aci37swsjz6hbrqp3pngbm9js0qxd7k874";
+        hasBuildScript = true;
         authors = [ "The Knurling-rs developers" ];
         dependencies = [
           {
@@ -1563,6 +1571,7 @@ let
         readme = "README.md";
         sha256 = "0rl3dlnl8lc4dqzdnr6q0vrpjz3qmdca5641334rbi4rpmbb02w4";
         procMacro = true;
+        hasBuildScript = true;
         authors = [ "The Knurling-rs developers" ];
         dependencies = [
           "defmt-parser"
@@ -2767,6 +2776,7 @@ let
         edition = "2015";
         readme = "README.md";
         sha256 = "16lyyrzrljfq424c3n8kfwkqihlimmsg5nhshbbp48np3yjrqr45";
+        hasBuildScript = true;
         authors = [
           "Bartłomiej Kamiński <fizyk20@gmail.com>"
           "Aaron Trent <novacrazy@gmail.com>"
@@ -2828,6 +2838,7 @@ let
         edition = "2021";
         readme = "README.md";
         sha256 = "1zbpvpicry9lrbjmkd4msgj3ihff1q92i334chk7pzf46xffz7c9";
+        hasBuildScript = true;
         authors = [ "The Rand Project Developers" ];
         dependencies = [
           "cfg-if"
@@ -2957,6 +2968,7 @@ let
         edition = "2024";
         readme = "README.md";
         sha256 = "0gwg306rk0gnssq865nm4svq662rphzk0b8jasbpg2h4vmn3fxaz";
+        hasBuildScript = true;
         authors = [ "The Rand Project Developers" ];
         dependencies = [
           "cfg-if"
@@ -3186,6 +3198,7 @@ let
         edition = "2021";
         readme = "README.md";
         sha256 = "1wijbvbzvqmq7qqq9gf5zvd6b77rwyhcmy4yplbi2xckvzsdw7s1";
+        hasBuildScript = true;
         authors = [
           "Jorge Aparicio <jorge@japaric.io>"
           "Per Lindgren <per.lindgren@ltu.se>"
@@ -3323,6 +3336,7 @@ let
         edition = "2018";
         readme = "README.md";
         sha256 = "11ycd554bw2dkgw0q61xsa7a4jn1wb1xbfacmf3dbwsikvkkvgvd";
+        hasBuildScript = true;
         authors = [ "Sean McArthur <sean@seanmonstar.com>" ];
         features = {
           "default" = [ "std" ];
@@ -3942,6 +3956,7 @@ let
         edition = "2024";
         readme = "README.md";
         sha256 = "1g4cir7jji6wlv98rkmrqv5a3jz9n46f5jd0gyizfhblzf5hiw10";
+        hasBuildScript = true;
         authors = [ "The ICU4X Project Developers" ];
 
       };
@@ -4039,6 +4054,7 @@ let
         edition = "2024";
         readme = "README.md";
         sha256 = "1kyzmmgm1jqlfcpqr3nc0wqvnhz7a21khq81wlzicayhhapjk3xr";
+        hasBuildScript = true;
         authors = [ "The ICU4X Project Developers" ];
 
       };
@@ -4456,6 +4472,7 @@ let
         edition = "2024";
         readme = "README.md";
         sha256 = "161lza8gz071h22pgyqyx4n91ixd691z2dbb1pq2g97k5i49mzay";
+        hasBuildScript = true;
         authors = [ "jni team" ];
         dependencies = [
           "cfg-if"
@@ -4489,6 +4506,7 @@ let
         readme = "README.md";
         sha256 = "18v02mcn5c7mb2yw6r930xg6ynsn7hwkxv8z2kdhn3qprjn0j0d0";
         procMacro = true;
+        hasBuildScript = true;
         libDoctest = false;
         dependencies = [
           "proc-macro2"
@@ -4731,6 +4749,7 @@ let
         edition = "2021";
         readme = "README.md";
         sha256 = "02i4j7pjh129y92rijaia4576131fa2xjsii1dc3c1fnlv4qgkb5";
+        hasBuildScript = true;
         features = {
           "default" = [ "std" ];
           "rustc-dep-of-std" = [
@@ -5158,6 +5177,7 @@ let
         edition = "2021";
         readme = "README.md";
         sha256 = "0h984rhdkkqd4ny9cif7y2azl3xdfb7768hb9irhpsch4q3gq787";
+        hasBuildScript = true;
         authors = [ "The Rust Project Developers" ];
         buildDependencies = [
           "autocfg"
@@ -5709,6 +5729,7 @@ let
         version = "0.9.12";
         edition = "2021";
         sha256 = "1hb4rggy70fwa1w9nb0svbyflzdc69h047482v2z3sx2hmcnh896";
+        hasBuildScript = true;
         authors = [ "Amanieu d'Antras <amanieu@gmail.com>" ];
         dependencies = [
           "cfg-if"
@@ -5991,6 +6012,7 @@ let
         edition = "2018";
         readme = "README.md";
         sha256 = "11csag858ndk5w4yz17h91vy53ynh67r2903gwwdn2cnilzbdj05";
+        hasBuildScript = true;
         features = {
           "critical-section" = [ "dep:critical-section" ];
           "default" = [ "fallback" ];
@@ -6004,6 +6026,7 @@ let
         edition = "2018";
         readme = "README.md";
         sha256 = "059729m166s1ccvqfyj6lv0wz5kr4qh6yb2gphf3mk5yyfvkxaqh";
+        hasBuildScript = true;
         dependencies = [
           {
             name = "portable-atomic";
@@ -6302,6 +6325,7 @@ let
         edition = "2021";
         readme = "README.md";
         sha256 = "1nb6ly8kp65f724kj73ippc7lvydss24sm2vagk6qpklpg4pwplq";
+        hasBuildScript = true;
         authors = [
           "David Tolnay <dtolnay@gmail.com>"
           "Alex Crichton <alex@alexcrichton.com>"
@@ -6323,6 +6347,7 @@ let
         edition = "2021";
         readme = "README.md";
         sha256 = "00ch0yyzvv6s671ik0kcsbw8nigdaj2g3fr61kcahwx48aqlvgqz";
+        hasBuildScript = true;
         authors = [ "David Tolnay <dtolnay@gmail.com>" ];
         dependencies = [
           {
@@ -7292,6 +7317,7 @@ let
         links = "ring_core_0_17_14_";
         readme = "README.md";
         sha256 = "1dw32gv19ccq4hsx3ribhpdzri1vnrlcfqb2vj41xn4l49n9ws54";
+        hasBuildScript = true;
         dependencies = [
           {
             name = "cfg-if";
@@ -7528,6 +7554,7 @@ let
         edition = "2021";
         readme = "README.md";
         sha256 = "07y1psv5wmsissblqkid6vmzhrfyxjiiqclzkjsaawjc8ag5cl2g";
+        hasBuildScript = true;
         dependencies = [
           {
             name = "aws-lc-rs";
@@ -7883,6 +7910,7 @@ let
         readme = "README.md";
         sha256 = "07z2a843fs80fawwflj9jwn49k9b0bd0dhhbvy0ar69vaxd72m6g";
         procMacro = true;
+        hasBuildScript = true;
         build = "build/build.rs";
         authors = [ "David Tolnay <dtolnay@gmail.com>" ];
 
@@ -8153,6 +8181,7 @@ let
         edition = "2021";
         readme = "crates-io.md";
         sha256 = "1agphjlp1ay4cakcyjnniwpyc3kn3k980d3p1k771rqyc2sahdw4";
+        hasBuildScript = true;
         authors = [
           "Erick Tryzelaar <erick.tryzelaar@gmail.com>"
           "David Tolnay <dtolnay@gmail.com>"
@@ -8193,6 +8222,7 @@ let
         edition = "2021";
         readme = "README.md";
         sha256 = "0a4xgplrx7pi5c4bhr68cgkfw90n9xg6jscnv78kin5hv7sbil8h";
+        hasBuildScript = true;
         authors = [
           "Erick Tryzelaar <erick.tryzelaar@gmail.com>"
           "David Tolnay <dtolnay@gmail.com>"
@@ -8265,6 +8295,7 @@ let
         edition = "2021";
         readme = "README.md";
         sha256 = "1k5rgrb1glikgq6gqn0lb9zgmj6v6gc1wp5px74xyn2bhpbhgg6y";
+        hasBuildScript = true;
         dependencies = [
           "itoa"
           {
@@ -8742,6 +8773,7 @@ let
         edition = "2024";
         readme = "README.md";
         sha256 = "03wq05ghg77q2b6pbld4w4qpx96iylm4kp9p9993avkcsn5b5y5n";
+        hasBuildScript = true;
         authors = [ "whitequark <whitequark@whitequark.org>" ];
         dependencies = [
           {
@@ -10153,6 +10185,7 @@ let
         edition = "2021";
         readme = "README.md";
         sha256 = "17hq1lh5dyr3bkc7zzjrbrp4qgkvhc48kgq1n5fdxkindaw2rr89";
+        hasBuildScript = true;
         authors = [ "David Tolnay <dtolnay@gmail.com>" ];
         dependencies = [
           "thiserror-impl"
@@ -12086,6 +12119,7 @@ let
         edition = "2021";
         readme = "README.md";
         sha256 = "0r9srp55v7g27s5bg7a2m095fzckrcdca5maih6dy9bay6fflwxs";
+        hasBuildScript = true;
         features = {
           "default" = [ "std" ];
           "derive" = [ "valuable-derive" ];
@@ -12224,6 +12258,7 @@ let
         edition = "2021";
         readme = "README.md";
         sha256 = "071xi9mqha1vdrxsjgndjgcf0azkl8g5yahkn2qbiiynvla1q650";
+        hasBuildScript = true;
         authors = [ "The wasm-bindgen Developers" ];
         dependencies = [
           "cfg-if"
@@ -12346,6 +12381,7 @@ let
         edition = "2021";
         links = "wasm_bindgen";
         sha256 = "17iq85zyk1z7hq533c0apj5ix0y0ks35fbszxv31cl3jk0vrq7rv";
+        hasBuildScript = true;
         authors = [ "The wasm-bindgen Developers" ];
         dependencies = [
           "unicode-ident"
@@ -15052,6 +15088,7 @@ let
         version = "0.52.6";
         edition = "2021";
         sha256 = "1lrcq38cr2arvmz19v32qaggvj8bh1640mdm9c2fr877h0hn591j";
+        hasBuildScript = true;
         authors = [ "Microsoft" ];
 
       };
@@ -15060,6 +15097,7 @@ let
         version = "0.52.6";
         edition = "2021";
         sha256 = "0sfl0nysnz32yyfh773hpi49b1q700ah6y7sacmjbqjjn5xjmv09";
+        hasBuildScript = true;
         authors = [ "Microsoft" ];
 
       };
@@ -15068,6 +15106,7 @@ let
         version = "0.52.6";
         edition = "2021";
         sha256 = "02zspglbykh1jh9pi7gn8g1f97jh1rrccni9ivmrfbl0mgamm6wf";
+        hasBuildScript = true;
         authors = [ "Microsoft" ];
 
       };
@@ -15076,6 +15115,7 @@ let
         version = "0.52.6";
         edition = "2021";
         sha256 = "0rpdx1537mw6slcpqa0rm3qixmsb79nbhqy5fsm3q2q9ik9m5vhf";
+        hasBuildScript = true;
         authors = [ "Microsoft" ];
 
       };
@@ -15084,6 +15124,7 @@ let
         version = "0.52.6";
         edition = "2021";
         sha256 = "0rkcqmp4zzmfvrrrx01260q3xkpzi6fzi2x2pgdcdry50ny4h294";
+        hasBuildScript = true;
         authors = [ "Microsoft" ];
 
       };
@@ -15092,6 +15133,7 @@ let
         version = "0.52.6";
         edition = "2021";
         sha256 = "0y0sifqcb56a56mvn7xjgs8g43p33mfqkd8wj1yhrgxzma05qyhl";
+        hasBuildScript = true;
         authors = [ "Microsoft" ];
 
       };
@@ -15100,6 +15142,7 @@ let
         version = "0.52.6";
         edition = "2021";
         sha256 = "03gda7zjx1qh8k9nnlgb7m3w3s1xkysg55hkd1wjch8pqhyv5m94";
+        hasBuildScript = true;
         authors = [ "Microsoft" ];
 
       };
@@ -15108,6 +15151,7 @@ let
         version = "0.52.6";
         edition = "2021";
         sha256 = "1v7rb5cibyzx8vak29pdrk8nx9hycsjs4w0jgms08qk49jl6v7sq";
+        hasBuildScript = true;
         authors = [ "Microsoft" ];
 
       };
@@ -15154,6 +15198,7 @@ let
         edition = "2024";
         readme = "README.md";
         sha256 = "0vjk2jb593ri9k1aq4iqs2si9mrw5q46wxnn78im7hm7hx799gqy";
+        hasBuildScript = true;
         authors = [ "Alex Crichton <alex@alexcrichton.com>" ];
         features = {
           "async-spawn" = [
@@ -15308,6 +15353,7 @@ let
         edition = "2021";
         readme = "README.md";
         sha256 = "0apldxqs5yj8qq99ldlsb8cbfjix9f2n1bq8qb38rz0lxrmaia6b";
+        hasBuildScript = true;
         dependencies = [
           {
             name = "zerocopy-derive";
@@ -15572,6 +15618,7 @@ let
         edition = "2021";
         readme = "README.md";
         sha256 = "06zwri21nnrl34rwinmvbciap8yk1mrl8qfg9pff7lgspc56sri9";
+        hasBuildScript = true;
         authors = [ "David Tolnay <dtolnay@gmail.com>" ];
         features = {
           "no-panic" = [ "dep:no-panic" ];
@@ -15596,6 +15643,7 @@ in
     allWorkspaceMembers
     crateGraph
     crateGraphJson
+    rustProjectJson
     defaultLocalCratesFileset
     crate2nixConfig
     crate2nixConfigCrates
