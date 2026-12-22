@@ -7,8 +7,8 @@
 //!
 //! With the feature `setup`, [`Setup`] sets up a desktop program's logging
 //! with the `tb-logging` crate: stderr and the files, as its [`Program`]
-//! needs them. It returns the [`Log`] that the program's log window
-//! follows.
+//! needs them, and further layers ([`Setup::layer`]). It returns the
+//! [`Log`] that the program's log window follows.
 
 #[cfg(feature = "setup")]
 mod setup;
@@ -30,7 +30,7 @@ pub const KEEP: usize = 7;
 const EXTENSION: &str = "log";
 
 #[cfg(feature = "setup")]
-pub use crate::setup::{BuiltIn, Setup, built_in};
+pub use crate::setup::{BuiltIn, Setup, SetupSubscriber, built_in};
 
 /// The kind of desktop program that logs, which decides where to
 /// ([`Setup`]).

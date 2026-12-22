@@ -9592,9 +9592,20 @@ let
           };
         };
         hasLib = true;
+        integrationTestNames = [ "setup" ];
+        testTargets = [
+          {
+            name = "setup";
+            path = "tests/setup.rs";
+            requiredFeatures = [ ];
+          }
+        ];
         examples = [ ];
         benches = [ ];
-        sourceRoots = [ "src/lib.rs" ];
+        sourceRoots = [
+          "src/lib.rs"
+          "tests/setup.rs"
+        ];
         localCrate = "/crates/tb-log-files";
         dependencies = [
           "dirs"

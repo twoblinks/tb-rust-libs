@@ -3,10 +3,13 @@
 //! ([`Program`]) needs them.
 
 use std::ffi::OsString;
+use std::fmt;
 use std::path::PathBuf;
 use std::time::SystemTime;
 
 pub use tb_logging::{BuiltIn, built_in};
+use tracing_subscriber::Registry;
+use tracing_subscriber::layer::Layered;
 
 use crate::{Log, LogFiles, Program, default_dir};
 
@@ -20,13 +23,32 @@ use crate::{Log, LogFiles, Program, default_dir};
 ///     .filter("warn,example=info")
 ///     .init();
 /// ```
-#[derive(Debug, Clone)]
 pub struct Setup {
     app: String,
     program: Program,
     built_in: BuiltIn,
     state_dir_env: Option<String>,
     filter: String,
+    layers: Vec<SetupLayer>,
+}
+
+/// The subscriber that a layer of [`Setup::layer`] is added to: the
+/// filter (`RUST_LOG`, else [`Setup::filter`]) on a registry.
+pub type SetupSubscriber = Layered<tb_logging::EnvFilter, Registry>;
+
+type SetupLayer = Box<dyn tracing_subscriber::Layer<SetupSubscriber> + Send + Sync>;
+
+impl fmt::Debug for Setup {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Setup")
+            .field("app", &self.app)
+            .field("program", &self.program)
+            .field("built_in", &self.built_in)
+            .field("state_dir_env", &self.state_dir_env)
+            .field("filter", &self.filter)
+            .field("layers", &self.layers.len())
+            .finish()
+    }
 }
 
 impl Setup {
@@ -41,6 +63,7 @@ impl Setup {
             built_in,
             state_dir_env: None,
             filter: "info".to_owned(),
+            layers: Vec::new(),
         }
     }
 
@@ -58,6 +81,25 @@ impl Setup {
     #[must_use]
     pub fn filter(mut self, directives: impl Into<String>) -> Self {
         self.filter = directives.into();
+        self
+    }
+
+    /// Adds a layer after the stderr output and the files, for every
+    /// [`Program`] (also a [`Program::Command`], which writes no files):
+    /// a collector that sends some records elsewhere. Several calls add
+    /// several layers.
+    ///
+    /// The filter (`RUST_LOG`, else [`Setup::filter`]) applies first: the
+    /// layer sees only the records that it lets through, as the files do.
+    /// To see fewer, give the layer a filter of its own
+    /// (`layer.with_filter(Targets::new()...)`): it applies to that layer
+    /// alone, not to stderr, the files or the other layers.
+    #[must_use]
+    pub fn layer(
+        mut self,
+        layer: impl tracing_subscriber::Layer<SetupSubscriber> + Send + Sync + 'static,
+    ) -> Self {
+        self.layers.push(layer.boxed());
         self
     }
 
@@ -111,6 +153,9 @@ impl Setup {
                 }
                 Err(e) => problem = Some((e, files)),
             }
+        }
+        for layer in self.layers {
+            setup = setup.layer(layer);
         }
         setup.init();
         if let Some((e, files)) = problem {
