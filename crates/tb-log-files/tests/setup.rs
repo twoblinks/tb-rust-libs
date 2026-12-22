@@ -81,6 +81,7 @@ fn child() {
     };
     let collector = Recorder::default();
     let everything = Recorder::default();
+    // `rust_log`: RUST_LOG=warn, which replaces the setup's filter.
     let mut setup = Setup::new("app", program, tb_log_files::built_in!())
         .state_dir_env(STATE_DIR)
         .filter("info");
@@ -124,6 +125,14 @@ fn child() {
             assert_eq!(everything.messages().len(), 3);
             return;
         }
+        "rust_log" => {
+            assert!(log.is_some());
+            assert_eq!(collector.messages(), ["to the files and the collector"]);
+            assert_eq!(everything.messages(), ["to the files and the collector"]);
+            let text = file_text(&state_dir);
+            assert_eq!(text.lines().count(), 1, "{text}");
+            return;
+        }
         "none" => assert!(log.is_some()),
         other => panic!("unknown mode {other}"),
     }
@@ -151,13 +160,16 @@ fn run(mode: &str) {
     let state_dir =
         std::env::temp_dir().join(format!("log-files-setup-{mode}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&state_dir);
-    let output = Command::new(std::env::current_exe().unwrap())
+    let mut command = Command::new(std::env::current_exe().unwrap());
+    command
         .args(["--exact", "child", "--nocapture", "--test-threads=1"])
         .env(MODE, mode)
         .env(STATE_DIR, &state_dir)
-        .env_remove("RUST_LOG")
-        .output()
-        .unwrap();
+        .env_remove("RUST_LOG");
+    if mode == "rust_log" {
+        command.env("RUST_LOG", "warn");
+    }
+    let output = command.output().unwrap();
     let _ = std::fs::remove_dir_all(&state_dir);
     assert!(
         output.status.success(),
@@ -165,6 +177,9 @@ fn run(mode: &str) {
         String::from_utf8_lossy(&output.stdout),
         String::from_utf8_lossy(&output.stderr)
     );
+    // Not a run without the test `child` (renamed, filtered out).
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("test child ... ok"), "{mode}: {stdout}");
 }
 
 #[test]
@@ -175,6 +190,11 @@ fn an_added_layer_sees_the_records_of_its_own_filter_beside_the_files() {
 #[test]
 fn a_command_has_the_added_layers_without_files() {
     run("command");
+}
+
+#[test]
+fn rust_log_is_the_filter_that_the_added_layers_see_first() {
+    run("rust_log");
 }
 
 #[test]
