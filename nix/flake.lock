@@ -46,10 +46,10 @@
       },
       "locked": {
         "dir": "nix",
-        "lastModified": 1797802299,
-        "narHash": "sha256-ri/CUkp0X6ELhwQOOldSZJYoklGa+XG1rgydZnyS39Q=",
+        "lastModified": 1797863095,
+        "narHash": "sha256-gyBbOsKpvV+7/kSoi1jywK/7OkzLHL0ZjwGF3y6mCxY=",
         "ref": "refs/heads/main",
-        "rev": "f8967acc30ee6df503b7cedd17e6e521e4d2d78a",
+        "rev": "9fa2b821103f7ec58e69497297017f01ec44c400",
         "shallow": true,
         "type": "git",
         "url": "https://github.com/twoblinks/conventions"
@@ -90,10 +90,10 @@
         ]
       },
       "locked": {
-        "lastModified": 1797511324,
-        "narHash": "sha256-Fr6SIBi9wFWXQQyuuZhwBDgC2AM4iIvbANyMtkPq9/U=",
+        "lastModified": 1797768663,
+        "narHash": "sha256-5nsFIfTtv6JMJFBIEXNWG6CcFXVPQQ2MLP97Z/6BXGA=",
         "ref": "refs/heads/main",
-        "rev": "921b377ea827e224bf2b590aabcd2c13fca0e744",
+        "rev": "66700cdbbb2ce4ba0009665bcb008f4525d4aaf2",
         "shallow": true,
         "type": "git",
         "url": "https://github.com/nix-community/fenix"
@@ -140,10 +140,10 @@
         "systems": "systems"
       },
       "locked": {
-        "lastModified": 1797669459,
-        "narHash": "sha256-CkjtoD46N4HKVRmqHQ7hj6t7QiftFriNHWSqjAJBFXA=",
+        "lastModified": 1797827212,
+        "narHash": "sha256-kH3yOaAsoMD9OuveGpuv0q1bkbr73Rfu18eJtKN04ws=",
         "ref": "refs/heads/main",
-        "rev": "fe23bbbc3df0bccf203d3ed8117749e563c7956b",
+        "rev": "0514d242fe44cc40c30fc344e2084b05e8ec04fc",
         "shallow": true,
         "type": "git",
         "url": "https://github.com/numtide/llm-agents.nix"
@@ -156,10 +156,10 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1797538450,
-        "narHash": "sha256-L+QR2/Mrnz3s/osFfYnHwhWvRuLm4gRwi0CdcWtnN8Y=",
+        "lastModified": 1797719385,
+        "narHash": "sha256-UgwRsfGoNoMjKFOyAY/xWPsF2XcxUUAt54h///W4ceU=",
         "ref": "nixos-26.11",
-        "rev": "d33083e70a19ddc785e800fe616d5458c4651efb",
+        "rev": "278fc0985ac9e8660f513971a9192699f0b63dd1",
         "shallow": true,
         "type": "git",
         "url": "https://github.com/NixOS/nixpkgs"
