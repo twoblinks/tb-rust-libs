@@ -45,3 +45,16 @@ No journal and no JSON lines, also under systemd; a panic is an error
 record. When the files cannot be written, `init` returns `None` and warns
 on stderr (a terminal interface: before its screen starts) and as a
 record.
+
+`.layer(…)` adds a tracing layer after stderr and the files, such as a
+collector that sends some records elsewhere; also for a `Command`,
+which writes no files. The filter
+(`RUST_LOG`, else `.filter`) applies first; a filter of the layer's own
+(`layer.with_filter(…)`) narrows what that layer sees, not what the
+files get:
+
+```rust
+let log = tb_log_files::Setup::new("example", tb_log_files::Program::Window, tb_log_files::built_in!())
+    .layer(collector.with_filter(Targets::new().with_target("example", Level::WARN)))
+    .init();
+```
