@@ -1,0 +1,22 @@
+[package]
+name = "tb-iroh-relays"
+description = "Which of a program's own relays iroh uses, and another one while its home relay is gone, also in a browser"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+iroh.workspace = true
+n0-future.workspace = true
+tokio = { workspace = true, features = ["macros"] }
+tracing.workspace = true
+
+[dev-dependencies]
+# The TLS provider that an endpoint needs.
+iroh = { workspace = true, features = ["tls-aws-lc-rs"] }
+tokio = { workspace = true, features = ["macros", "rt", "time"] }
+
+[lints]
+workspace = true

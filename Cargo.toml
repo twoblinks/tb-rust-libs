@@ -22,12 +22,17 @@ getrandom = "0.3"
 http = "1"
 # IP networks (tb-guest-net's policy).
 ipnet = "2"
+# tb-iroh-relays: peers over QUIC. No features: a program names the ones it
+# needs, of which some do not build for a browser.
+iroh = { version = "1.7", default-features = false }
 jiff = { version = "0.2", default-features = false, features = ["std"] }
 # No backend here: sts-verify and sts-check inherit this also where another
 # workspace takes them (by path or git), and with two backends, or none,
 # jsonwebtoken panics on every token. A program names exactly one in its
 # own [dependencies].
 jsonwebtoken = { version = "12", default-features = false }
+# iroh's own timers, which also run in a browser.
+n0-future = "0.3"
 percent-encoding = "2"
 rand = "0.10"
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider"] }
