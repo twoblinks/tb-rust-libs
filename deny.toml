@@ -22,10 +22,25 @@ allow = [
   "Unicode-3.0",
   "Zlib",
 ]
+# Public domain dedication: iroh's relay client in a browser
+# (tb-iroh-relays).
+exceptions = [
+  { crate = "ws_stream_wasm", allow = ["Unlicense"] },
+  { crate = "async_io_stream", allow = ["Unlicense"] },
+  { crate = "pharos", allow = ["Unlicense"] },
+]
 # The list is a policy, not an inventory.
 unused-allowed-license = "allow"
 # Our own crates are not published.
 private = { ignore = true }
+
+[advisories]
+# Unmaintained crates, no known vulnerability. Each goes when the crates
+# named in its reason move on.
+ignore = [
+  # chrono: iroh -> netwatch (-> wmi), on Windows only.
+  { id = "RUSTSEC-2026-0543", reason = "chrono through iroh -> netwatch / wmi on Windows; not ours" },
+]
 
 [bans]
 multiple-versions = "warn"
