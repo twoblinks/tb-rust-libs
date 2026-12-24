@@ -439,9 +439,19 @@ struct IdClaims {
     email_verified: Option<bool>,
     /// When Rauthy issued the token ([`IdProof::issued`]).
     iat: Option<u64>,
+    /// When the person logged in ([`IdProof::logged_in`]).
+    #[serde(default, deserialize_with = "whole_seconds")]
+    auth_time: Option<u64>,
     /// The Rauthy session the login went through. Its ID is the value of
     /// Rauthy's session cookie, a credential: only its presence is read.
     sid: Option<serde::de::IgnoredAny>,
+}
+
+/// A claim that is a time in whole Unix seconds; anything else (a string,
+/// a fraction, a negative number) is no time, as if the claim were
+/// missing, and does not make the token invalid.
+fn whole_seconds<'de, D: serde::Deserializer<'de>>(claim: D) -> Result<Option<u64>, D::Error> {
+    Ok(serde_json::Value::deserialize(claim)?.as_u64())
 }
 
 /// Who a session is, from its ID token. With [`Config::role`], only a
@@ -494,6 +504,11 @@ pub struct IdProof {
     pub issued: u64,
     /// The token's expiry, Unix seconds.
     pub expires: u64,
+    /// When the person logged in at Rauthy (`auth_time`), Unix seconds:
+    /// the time of the login, also in a token that a refresh of that
+    /// login gave. None when the token has no such claim, or one that is
+    /// no whole number of seconds. Not checked here.
+    pub logged_in: Option<u64>,
     /// `name`, with the scope `profile`. Not `preferred_username`, which
     /// Rauthy sets to the address.
     pub name: Option<String>,
@@ -511,6 +526,7 @@ impl std::fmt::Debug for IdProof {
             .field("sub", &self.sub)
             .field("issued", &self.issued)
             .field("expires", &self.expires)
+            .field("logged_in", &self.logged_in)
             .finish_non_exhaustive()
     }
 }
@@ -610,6 +626,7 @@ impl IdTokens {
             sub: claims.sub,
             issued,
             expires: claims.exp,
+            logged_in: claims.auth_time,
             name: claims.name,
             given_name: claims.given_name,
             family_name: claims.family_name,
@@ -2360,6 +2377,7 @@ MC4CAQAwBQYDK2VwBCIEIEtzqIKERMeSzhNiKFa3FPzDXfHN3urwIJox2B94QZby
                 sub: "person-1".into(),
                 issued: now,
                 expires: proof.expires,
+                logged_in: None,
                 name: Some("Ada Lovelace".into()),
                 given_name: Some("Ada".into()),
                 family_name: Some("Lovelace".into()),
@@ -2383,6 +2401,46 @@ MC4CAQAwBQYDK2VwBCIEIEtzqIKERMeSzhNiKFa3FPzDXfHN3urwIJox2B94QZby
                 .insert("email_verified".into(), unverified);
             let proof = tokens.verify(&stand_in.token("test")).await.unwrap();
             assert!(!proof.email_verified);
+        }
+    }
+
+    /// The time of the login is the signed claim `auth_time`, a whole
+    /// number of seconds; anything else is no time, and the token is as
+    /// valid as without the claim.
+    #[tokio::test]
+    async fn an_id_token_says_when_the_person_logged_in() {
+        let stand_in = StandIn::start().await;
+        let tokens = id_tokens(&stand_in);
+        let now = unix_now();
+        let logged_in = async |auth_time: Option<serde_json::Value>| {
+            {
+                let mut set = stand_in.claims.lock().unwrap();
+                set.insert("iat".into(), serde_json::json!(now));
+                match auth_time {
+                    Some(value) => set.insert("auth_time".into(), value),
+                    None => set.remove("auth_time"),
+                };
+            }
+            let proof = tokens.verify(&stand_in.token("test")).await.unwrap();
+            assert!(format!("{proof:?}").contains("logged_in"));
+            proof.logged_in
+        };
+        assert_eq!(
+            logged_in(Some(serde_json::json!(now - 90))).await,
+            Some(now - 90)
+        );
+        assert_eq!(logged_in(Some(serde_json::json!(0))).await, Some(0));
+        assert_eq!(logged_in(None).await, None);
+        for no_time in [
+            serde_json::json!(now.to_string()),
+            serde_json::json!(-1),
+            serde_json::json!(1.5),
+            serde_json::json!(true),
+            serde_json::json!([now]),
+            serde_json::json!({ "at": now }),
+            serde_json::Value::Null,
+        ] {
+            assert_eq!(logged_in(Some(no_time.clone())).await, None, "{no_time}");
         }
     }
 

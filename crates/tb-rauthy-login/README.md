@@ -121,8 +121,10 @@ quote a claim.
 The token is checked as a session's (Rauthy's signature by `kid`, EdDSA,
 `iss`, `typ`, `azp`, `exp`, `nbf`); beyond that the client is its only
 audience and it carries `iat`. No role and no nonce are asked for. The
-`IdProof` has `sub`, `issued` (`iat`), `expires`, `name`, `given_name`,
-`family_name`, `email` and `email_verified` (false without the claim).
+`IdProof` has `sub`, `issued` (`iat`), `expires`, `logged_in`
+(`auth_time`, the time of the login; none without the claim or when it is
+no whole number of seconds), `name`, `given_name`, `family_name`, `email`
+and `email_verified` (false without the claim).
 Whose token it is, how old it may be and whether the address must be
 verified are the service's rules. Its `Debug` leaves out the name and
 the address. An ID token is a credential: the service neither keeps nor
