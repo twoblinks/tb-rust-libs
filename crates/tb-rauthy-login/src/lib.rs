@@ -13,6 +13,8 @@
 //!
 //! - [`Rauthy`]: the discovery document, the keys, starting ([`Options`]),
 //!   finishing a login, checking a session, a logout.
+//! - [`IdTokens`]: an ID token that a client sends, checked without a
+//!   session of the service's own ([`IdProof`]).
 //! - [`peek`], [`in_window`]: the login cookie at a callback without a code.
 //! - [`Cookies`]: the names and `Set-Cookie` values of the service's
 //!   cookies, and reading one from a request ([`cookie_value`]).
@@ -373,8 +375,13 @@ struct IdClaims {
     #[serde(default)]
     groups: Vec<String>,
     name: Option<String>,
+    given_name: Option<String>,
+    family_name: Option<String>,
     preferred_username: Option<String>,
     email: Option<String>,
+    email_verified: Option<bool>,
+    /// When Rauthy issued the token ([`IdProof::issued`]).
+    iat: Option<u64>,
     /// The Rauthy session the login went through. Its ID is the value of
     /// Rauthy's session cookie, a credential: only its presence is read.
     sid: Option<serde::de::IgnoredAny>,
@@ -415,6 +422,136 @@ impl Session {
             expires: claims.exp,
             has_sid: claims.sid.is_some(),
         }
+    }
+}
+
+/// What an ID token proves about a person, for a service that keeps no
+/// session ([`IdTokens::verify`]). Its `Debug` prints `sub`, `issued` and
+/// `expires` only: the name and the address are personal data.
+#[derive(Clone, PartialEq, Eq)]
+pub struct IdProof {
+    /// Rauthy's user ID.
+    pub sub: String,
+    /// When Rauthy issued the token (`iat`), Unix seconds. Not checked
+    /// here: how old a proof may be is the service's rule.
+    pub issued: u64,
+    /// The token's expiry, Unix seconds.
+    pub expires: u64,
+    /// `name`, with the scope `profile`. Not `preferred_username`, which
+    /// Rauthy sets to the address.
+    pub name: Option<String>,
+    pub given_name: Option<String>,
+    pub family_name: Option<String>,
+    /// With the scope `email`.
+    pub email: Option<String>,
+    /// `email_verified` is `true`; a token without the claim has `false`.
+    pub email_verified: bool,
+}
+
+impl std::fmt::Debug for IdProof {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("IdProof")
+            .field("sub", &self.sub)
+            .field("issued", &self.issued)
+            .field("expires", &self.expires)
+            .finish_non_exhaustive()
+    }
+}
+
+/// The settings of [`IdTokens`].
+#[derive(Debug, Clone)]
+pub struct IdTokensConfig {
+    /// As [`Config::issuer`].
+    pub issuer: String,
+    /// The Rauthy client whose ID tokens are taken: their only audience.
+    pub client_id: String,
+    /// As [`Config::user_agent`].
+    pub user_agent: String,
+    pub timing: Timing,
+}
+
+/// Checks ID tokens that a client of Rauthy sends to a service, without a
+/// login or a session of the service's own: an app logs in at Rauthy
+/// itself and proves with its ID token who uses it.
+///
+/// An ID token is a credential (its holder can end the person's login at
+/// Rauthy): the service neither keeps nor logs it.
+#[derive(Debug)]
+pub struct IdTokens {
+    rauthy: Rauthy,
+}
+
+impl IdTokens {
+    /// As [`Rauthy::new`]: fetches nothing yet.
+    ///
+    /// # Errors
+    ///
+    /// The HTTP client cannot be built.
+    ///
+    /// # Panics
+    ///
+    /// Never: the placeholder is a URL.
+    pub fn new(config: IdTokensConfig) -> reqwest::Result<IdTokens> {
+        let rauthy = Rauthy::new(Config {
+            issuer: config.issuer,
+            client_id: config.client_id,
+            // Never sent: this type starts no login.
+            redirect_uri: Url::parse("http://localhost/").expect("a URL"),
+            user_agent: config.user_agent,
+            role: None,
+            keep_access_token: false,
+            scopes: DEFAULT_SCOPES.to_owned(),
+            timing: config.timing,
+        })?;
+        Ok(IdTokens { rauthy })
+    }
+
+    /// Rauthy's issuer, as configured.
+    #[must_use]
+    pub fn issuer(&self) -> &str {
+        self.rauthy.issuer()
+    }
+
+    /// What `id_token` proves: checked as a session's ID token (Rauthy's
+    /// signature by `kid`, `EdDSA`, `iss`, `typ`, `azp`, `exp`, `nbf`), and
+    /// beyond that its audience is the client alone and it says when it
+    /// was issued (`iat`). No role is asked for, and no nonce: whose token
+    /// it is (`sub`), how old it may be and whether the address must be
+    /// verified are the service's to check.
+    ///
+    /// # Errors
+    ///
+    /// See [`SessionError`]; never `Forbidden`.
+    pub async fn verify(&self, id_token: &str) -> Result<IdProof, SessionError> {
+        let claims = self.rauthy.verify(id_token, ID_TOKEN_TYP).await?;
+        if !only_audience(&claims.aud, &self.rauthy.client_id) {
+            return Err(SessionError::Invalid("another audience beside ours".into()));
+        }
+        let Some(issued) = claims.iat else {
+            return Err(SessionError::Invalid("no iat".into()));
+        };
+        Ok(IdProof {
+            sub: claims.sub,
+            issued,
+            expires: claims.exp,
+            name: claims.name,
+            given_name: claims.given_name,
+            family_name: claims.family_name,
+            email: claims.email,
+            email_verified: claims.email_verified == Some(true),
+        })
+    }
+}
+
+/// Whether `aud` names `client` and nothing else: the string, or a list of
+/// it alone.
+fn only_audience(aud: &serde_json::Value, client: &str) -> bool {
+    match aud {
+        serde_json::Value::String(one) => one == client,
+        serde_json::Value::Array(all) => {
+            !all.is_empty() && all.iter().all(|a| a.as_str() == Some(client))
+        }
+        _ => false,
     }
 }
 
@@ -1239,8 +1376,12 @@ mod tests {
             roles: Vec::new(),
             groups: Vec::new(),
             name: None,
+            given_name: None,
+            family_name: None,
             preferred_username: None,
             email: None,
+            email_verified: None,
+            iat: None,
             sid: None,
         };
         let one = serde_json::json!("app");
@@ -2074,6 +2215,191 @@ MC4CAQAwBQYDK2VwBCIEIEtzqIKERMeSzhNiKFa3FPzDXfHN3urwIJox2B94QZby
         .unwrap();
         assert!(!rauthy.session(&token).await.unwrap().has_sid);
         stand_in.assert_requests_ok();
+    }
+
+    fn id_tokens(stand_in: &StandIn) -> IdTokens {
+        IdTokens::new(IdTokensConfig {
+            issuer: stand_in.issuer.get().unwrap().clone(),
+            client_id: "app".into(),
+            user_agent: "rauthy-login-test".into(),
+            timing: Timing {
+                timeout: Duration::from_secs(5),
+                ..Timing::default()
+            },
+        })
+        .unwrap()
+    }
+
+    /// An ID token without a session: what it proves, without the role.
+    #[tokio::test]
+    async fn an_id_token_without_a_session() {
+        let stand_in = StandIn::start().await;
+        let tokens = id_tokens(&stand_in);
+        let now = unix_now();
+        stand_in.claims.lock().unwrap().extend([
+            ("iat".into(), serde_json::json!(now)),
+            ("name".into(), serde_json::json!("Ada Lovelace")),
+            ("given_name".into(), serde_json::json!("Ada")),
+            ("family_name".into(), serde_json::json!("Lovelace")),
+            ("email".into(), serde_json::json!("ada@example.org")),
+            ("email_verified".into(), serde_json::json!(true)),
+            // Not the role: the session's rule, not a proof's.
+            ("roles".into(), serde_json::json!([])),
+        ]);
+        let proof = tokens.verify(&stand_in.token("test")).await.unwrap();
+        assert_eq!(
+            proof,
+            IdProof {
+                sub: "person-1".into(),
+                issued: now,
+                expires: proof.expires,
+                name: Some("Ada Lovelace".into()),
+                given_name: Some("Ada".into()),
+                family_name: Some("Lovelace".into()),
+                email: Some("ada@example.org".into()),
+                email_verified: true,
+            }
+        );
+        // Neither the name nor the address is in its `Debug`.
+        let debug = format!("{proof:?}");
+        assert!(debug.contains("person-1"), "{debug}");
+        assert!(
+            !debug.contains("Ada") && !debug.contains("example.org"),
+            "{debug}"
+        );
+        // `email_verified` counts only as `true`.
+        for unverified in [serde_json::json!(false), serde_json::Value::Null] {
+            stand_in
+                .claims
+                .lock()
+                .unwrap()
+                .insert("email_verified".into(), unverified);
+            let proof = tokens.verify(&stand_in.token("test")).await.unwrap();
+            assert!(!proof.email_verified);
+        }
+    }
+
+    /// Each reason an ID token without a session is refused.
+    #[tokio::test]
+    #[expect(clippy::too_many_lines, reason = "each refusal, one after the other")]
+    async fn an_id_token_without_a_session_is_refused() {
+        let stand_in = StandIn::start().await;
+        let tokens = id_tokens(&stand_in);
+        let now = unix_now();
+        let refused = async |claims: &[(&str, serde_json::Value)], why: &str| {
+            {
+                let mut set = stand_in.claims.lock().unwrap();
+                set.clear();
+                set.insert("iat".into(), serde_json::json!(now));
+                for (claim, value) in claims {
+                    set.insert((*claim).to_owned(), value.clone());
+                }
+            }
+            match tokens.verify(&stand_in.token("test")).await {
+                Err(SessionError::Invalid(reason)) => {
+                    assert!(reason.contains(why), "{claims:?}: {reason}");
+                }
+                other => panic!("{claims:?}: {other:?}"),
+            }
+        };
+        let null = serde_json::Value::Null;
+        refused(&[("iat", null.clone())], "no iat").await;
+        refused(&[("aud", serde_json::json!(["app", "other"]))], "audience").await;
+        refused(&[("aud", serde_json::json!("other"))], "InvalidAudience").await;
+        refused(
+            &[("aud", serde_json::json!("other")), ("azp", null.clone())],
+            "InvalidAudience",
+        )
+        .await;
+        refused(&[("azp", serde_json::json!("other"))], "azp").await;
+        refused(
+            &[("iss", serde_json::json!("https://other.example/"))],
+            "InvalidIssuer",
+        )
+        .await;
+        refused(&[("exp", serde_json::json!(now - 1))], "ExpiredSignature").await;
+        refused(&[("exp", null.clone())], "exp").await;
+        refused(&[("nbf", serde_json::json!(now + NBF_LEEWAY + 30))], "nbf").await;
+        refused(&[("typ", serde_json::json!("Bearer"))], "typ").await;
+        refused(&[("typ", serde_json::json!("Refresh"))], "typ").await;
+        refused(&[("typ", null.clone())], "typ").await;
+        refused(&[("sub", null.clone())], "sub").await;
+        // The list of the client alone is its only audience.
+        {
+            let mut set = stand_in.claims.lock().unwrap();
+            set.clear();
+            set.insert("iat".into(), serde_json::json!(now));
+            set.insert("aud".into(), serde_json::json!(["app"]));
+        }
+        tokens.verify(&stand_in.token("test")).await.unwrap();
+        // Another key under the known `kid`, another algorithm, no `kid`,
+        // a changed payload.
+        let good = stand_in.token("test");
+        // Made for this test.
+        let other_key = "-----BEGIN PRIVATE KEY-----
+MC4CAQAwBQYDK2VwBCIEICxpBQJs4Bv84QbczsCAy7Gxj62DmkFeos5sFprm7qK8
+-----END PRIVATE KEY-----
+";
+        let mut header = jsonwebtoken::Header::new(Algorithm::EdDSA);
+        header.kid = Some("test".into());
+        let claims = serde_json::json!({
+            "iss": stand_in.issuer.get().unwrap(), "aud": "app", "azp": "app",
+            "sub": "person-1", "typ": "Id", "iat": now, "exp": now + 300,
+        });
+        let forged = jsonwebtoken::encode(
+            &header,
+            &claims,
+            &jsonwebtoken::EncodingKey::from_ed_pem(other_key.as_bytes()).unwrap(),
+        )
+        .unwrap();
+        let hs256 = jsonwebtoken::encode(
+            &jsonwebtoken::Header::new(Algorithm::HS256),
+            &claims,
+            &jsonwebtoken::EncodingKey::from_secret(KEY_X.as_bytes()).unwrap(),
+        )
+        .unwrap();
+        let no_kid = jsonwebtoken::encode(
+            &jsonwebtoken::Header::new(Algorithm::EdDSA),
+            &claims,
+            &jsonwebtoken::EncodingKey::from_ed_pem(KEY.as_bytes()).unwrap(),
+        )
+        .unwrap();
+        let mut parts: Vec<&str> = good.split('.').collect();
+        let payload = URL_SAFE_NO_PAD.encode(
+            serde_json::json!({
+                "iss": stand_in.issuer.get().unwrap(), "aud": "app", "azp": "app",
+                "sub": "person-2", "typ": "Id", "iat": now, "exp": now + 300,
+            })
+            .to_string(),
+        );
+        parts[1] = &payload;
+        let changed = parts.join(".");
+        for (what, token) in [
+            ("another key", forged.as_str()),
+            ("HS256", &hs256),
+            ("no kid", &no_kid),
+            ("a changed payload", &changed),
+            ("no token", "not a token"),
+        ] {
+            let answer = tokens.verify(token).await;
+            assert!(
+                matches!(answer, Err(SessionError::Invalid(_))),
+                "{what}: {answer:?}"
+            );
+        }
+        tokens.verify(&good).await.unwrap();
+    }
+
+    #[test]
+    fn only_the_clients_audience() {
+        let only = |aud| only_audience(&aud, "app");
+        assert!(only(serde_json::json!("app")));
+        assert!(only(serde_json::json!(["app"])));
+        assert!(!only(serde_json::json!(["app", "other"])));
+        assert!(!only(serde_json::json!("other")));
+        assert!(!only(serde_json::json!([])));
+        assert!(!only(serde_json::json!(null)));
+        assert!(!only(serde_json::json!(["app", 1])));
     }
 
     /// `logout` posts the ID token to the end-session endpoint, and fails

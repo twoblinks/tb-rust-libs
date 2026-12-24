@@ -93,6 +93,32 @@ and `LoginError::Forbidden` against the rest, which end the login as
 failed. A refused code (`4xx` but `429`) is `Refused`; `429` and `5xx` are
 `Unavailable`.
 
+## An ID token without a session
+
+`IdTokens` checks an ID token that a client of Rauthy sends to a service
+which has no login of its own: an app logs in at Rauthy itself and proves
+with its ID token who uses it.
+
+```rust
+let tokens = IdTokens::new(IdTokensConfig {
+    issuer: "https://auth.example.com/auth/v1/".into(),
+    client_id: "example-app".into(),
+    user_agent: concat!("example/", env!("CARGO_PKG_VERSION")).into(),
+    timing: Timing::default(),
+})?;
+let proof = tokens.verify(id_token).await?; // Invalid, Unavailable
+```
+
+The token is checked as a session's (Rauthy's signature by `kid`, EdDSA,
+`iss`, `typ`, `azp`, `exp`, `nbf`); beyond that the client is its only
+audience and it carries `iat`. No role and no nonce are asked for. The
+`IdProof` has `sub`, `issued` (`iat`), `expires`, `name`, `given_name`,
+`family_name`, `email` and `email_verified` (false without the claim).
+Whose token it is, how old it may be and whether the address must be
+verified are the service's rules. Its `Debug` leaves out the name and
+the address. An ID token is a credential: the service neither keeps nor
+logs it.
+
 ## Rauthy's keys
 
 `Timing` sets how Rauthy is asked; its defaults are for serving. The keys
