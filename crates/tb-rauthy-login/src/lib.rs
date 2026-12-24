@@ -1494,6 +1494,7 @@ mod tests {
             sub: "s".into(),
             exp: 1,
             nbf,
+            auth_time: None,
             typ: typ.map(str::to_owned),
             aud,
             azp: azp.map(str::to_owned),
