@@ -61,6 +61,8 @@ pub const DEFAULT_SCOPES: &str = "openid profile email";
 /// How far a token's `nbf` may be ahead of the service's clock: Rauthy
 /// sets it to the time it signs, and the two clocks may differ by a little.
 const NBF_LEEWAY: u64 = 60;
+/// What an expired token is refused with, as jsonwebtoken names it.
+const EXPIRED: &str = "ExpiredSignature";
 
 /// The login's settings.
 #[derive(Debug, Clone)]
@@ -330,6 +332,61 @@ pub enum SessionError {
     },
 }
 
+/// Why an ID token without a session proves nothing
+/// ([`IdTokens::verify_at`]).
+#[derive(Debug, Error)]
+pub enum IdTokenError {
+    /// Rauthy's keys or discovery document cannot be fetched.
+    #[error("Rauthy is unavailable: {0}")]
+    Unavailable(String),
+    /// Not Rauthy's ID token for this client.
+    #[error("the ID token is not valid: {0}")]
+    Invalid(String),
+    /// Rauthy's ID token for this client, valid in everything but its
+    /// expiry: its signature and every other check held, and its `exp` is
+    /// before the caller's time. With what it said, which proves nothing
+    /// now: for a service that answers "send a newer one" to it, and
+    /// checks first whose it is.
+    #[error("the ID token has expired")]
+    Expired(Box<IdProof>),
+}
+
+impl IdTokenError {
+    /// The kind of error, without its text, which may quote a claim of
+    /// the token: `unavailable`, `invalid` or `expired`.
+    #[must_use]
+    pub fn kind(&self) -> &'static str {
+        match self {
+            IdTokenError::Unavailable(_) => "unavailable",
+            IdTokenError::Invalid(_) => "invalid",
+            IdTokenError::Expired(_) => "expired",
+        }
+    }
+}
+
+impl From<LoginError> for IdTokenError {
+    fn from(e: LoginError) -> Self {
+        match SessionError::from(e) {
+            SessionError::Unavailable(m) => IdTokenError::Unavailable(m),
+            // No role is asked for: never `Forbidden`.
+            other => IdTokenError::Invalid(match other {
+                SessionError::Invalid(m) => m,
+                other => other.to_string(),
+            }),
+        }
+    }
+}
+
+impl From<IdTokenError> for SessionError {
+    fn from(e: IdTokenError) -> Self {
+        match e {
+            IdTokenError::Unavailable(m) => SessionError::Unavailable(m),
+            IdTokenError::Invalid(m) => SessionError::Invalid(m),
+            IdTokenError::Expired(_) => SessionError::Invalid(EXPIRED.into()),
+        }
+    }
+}
+
 impl From<LoginError> for SessionError {
     fn from(e: LoginError) -> Self {
         match e {
@@ -512,25 +569,44 @@ impl IdTokens {
         self.rauthy.issuer()
     }
 
-    /// What `id_token` proves: checked as a session's ID token (Rauthy's
+    /// What `id_token` proves now, by this computer's clock
+    /// ([`IdTokens::verify_at`]).
+    ///
+    /// # Errors
+    ///
+    /// See [`SessionError`]; never `Forbidden`.
+    pub async fn verify(&self, id_token: &str) -> Result<IdProof, SessionError> {
+        Ok(self.verify_at(id_token, unix_now()).await?)
+    }
+
+    /// What `id_token` proves at `now` (Unix seconds), the caller's time:
+    /// a service whose rules for a proof's age go by a clock of its own
+    /// passes that clock's. Checked as a session's ID token (Rauthy's
     /// signature by `kid`, `EdDSA`, `iss`, `typ`, `azp`, `exp`, `nbf`), and
     /// beyond that its audience is the client alone and it says when it
     /// was issued (`iat`). No role is asked for, and no nonce: whose token
     /// it is (`sub`), how old it may be and whether the address must be
     /// verified are the service's to check.
     ///
+    /// The expiry is checked last: a token is [`IdTokenError::Expired`]
+    /// only when everything else held, the signature first.
+    ///
     /// # Errors
     ///
-    /// See [`SessionError`]; never `Forbidden`.
-    pub async fn verify(&self, id_token: &str) -> Result<IdProof, SessionError> {
-        let claims = self.rauthy.verify(id_token, ID_TOKEN_TYP).await?;
+    /// See [`IdTokenError`].
+    pub async fn verify_at(&self, id_token: &str, now: u64) -> Result<IdProof, IdTokenError> {
+        let claims = self
+            .rauthy
+            .verify_but_expiry(id_token, ID_TOKEN_TYP, now)
+            .await?;
         if !only_audience(&claims.aud, &self.rauthy.client_id) {
-            return Err(SessionError::Invalid("another audience beside ours".into()));
+            return Err(IdTokenError::Invalid("another audience beside ours".into()));
         }
         let Some(issued) = claims.iat else {
-            return Err(SessionError::Invalid("no iat".into()));
+            return Err(IdTokenError::Invalid("no iat".into()));
         };
-        Ok(IdProof {
+        let expired = expired(&claims, now);
+        let proof = IdProof {
             sub: claims.sub,
             issued,
             expires: claims.exp,
@@ -539,8 +615,18 @@ impl IdTokens {
             family_name: claims.family_name,
             email: claims.email,
             email_verified: claims.email_verified == Some(true),
-        })
+        };
+        if expired {
+            return Err(IdTokenError::Expired(Box::new(proof)));
+        }
+        Ok(proof)
     }
+}
+
+/// Whether the token's `exp` is before `now`: it is valid in the second
+/// of its expiry, as jsonwebtoken has it without a leeway.
+fn expired(claims: &IdClaims, now: u64) -> bool {
+    claims.exp < now
 }
 
 /// Whether `aud` names `client` and nothing else: the string, or a list of
@@ -982,7 +1068,26 @@ impl Rauthy {
         }
     }
 
+    /// The claims of `token`, valid now by this computer's clock.
     async fn verify(&self, token: &str, typ: &str) -> Result<IdClaims, LoginError> {
+        let now = unix_now();
+        let claims = self.verify_but_expiry(token, typ, now).await?;
+        // The session ends at `exp`, as the cookie does: no leeway.
+        if expired(&claims, now) {
+            return Err(LoginError::Token(EXPIRED.into()));
+        }
+        Ok(claims)
+    }
+
+    /// The claims of `token`, checked at `now` in everything but its
+    /// expiry (`exp` must be there), which is the caller's to check
+    /// ([`expired`]).
+    async fn verify_but_expiry(
+        &self,
+        token: &str,
+        typ: &str,
+        now: u64,
+    ) -> Result<IdClaims, LoginError> {
         let header =
             jsonwebtoken::decode_header(token).map_err(|e| LoginError::Token(e.to_string()))?;
         if header.alg != Algorithm::EdDSA {
@@ -998,13 +1103,15 @@ impl Rauthy {
         validation.set_issuer(&[&self.issuer]);
         validation.set_audience(&[&self.client_id]);
         validation.set_required_spec_claims(&["exp", "iss", "aud", "sub"]);
-        // The session ends at `exp`, as the cookie does. `nbf` is checked
+        // `exp` must be there, and the caller checks it against `now`:
+        // jsonwebtoken reads this computer's clock. `nbf` is checked
         // below, with a leeway of its own.
+        validation.validate_exp = false;
         validation.leeway = 0;
         let claims = jsonwebtoken::decode::<IdClaims>(token, &key, &validation)
             .map(|data| data.claims)
             .map_err(|e| LoginError::Token(e.to_string()))?;
-        self.check_claims(&claims, typ, unix_now())?;
+        self.check_claims(&claims, typ, now)?;
         Ok(claims)
     }
 
@@ -2388,6 +2495,142 @@ MC4CAQAwBQYDK2VwBCIEICxpBQJs4Bv84QbczsCAy7Gxj62DmkFeos5sFprm7qK8
             );
         }
         tokens.verify(&good).await.unwrap();
+    }
+
+    /// The caller's time decides, not this computer's clock; and a token
+    /// is expired only when everything else about it held.
+    #[tokio::test]
+    async fn an_id_token_is_checked_at_the_callers_time() {
+        let stand_in = StandIn::start().await;
+        let tokens = id_tokens(&stand_in);
+        let now = unix_now();
+        // Issued and expired long ago by this computer's clock.
+        let then = now - 86_400;
+        let set = |claims: &[(&str, serde_json::Value)]| {
+            let mut all = stand_in.claims.lock().unwrap();
+            all.clear();
+            all.insert("iat".into(), serde_json::json!(then));
+            all.insert("nbf".into(), serde_json::json!(then));
+            all.insert("exp".into(), serde_json::json!(then + 300));
+            for (claim, value) in claims {
+                all.insert((*claim).to_owned(), value.clone());
+            }
+        };
+        set(&[]);
+        let token = stand_in.token("test");
+        // Valid at the caller's time, to the second of its expiry.
+        for at in [then, then + 1, then + 300] {
+            let proof = tokens.verify_at(&token, at).await.unwrap();
+            assert_eq!((proof.issued, proof.expires), (then, then + 300), "{at}");
+        }
+        // Expired after it, with what it said; by this computer's clock
+        // too, where the session's error has no more than "not valid".
+        for at in [then + 301, now] {
+            match tokens.verify_at(&token, at).await {
+                Err(IdTokenError::Expired(proof)) => {
+                    assert_eq!(
+                        (proof.sub.as_str(), proof.expires),
+                        ("person-1", then + 300)
+                    );
+                }
+                other => panic!("{at}: {other:?}"),
+            }
+        }
+        match tokens.verify(&token).await {
+            Err(SessionError::Invalid(reason)) => assert_eq!(reason, "ExpiredSignature"),
+            other => panic!("{other:?}"),
+        }
+        // Not valid yet at a time before its `nbf`, beyond the leeway.
+        let early = tokens.verify_at(&token, then - NBF_LEEWAY - 1).await;
+        assert!(matches!(early, Err(IdTokenError::Invalid(_))), "{early:?}");
+        tokens.verify_at(&token, then - NBF_LEEWAY).await.unwrap();
+        // An expired token that fails another check is not valid, and no
+        // more is said: the expiry comes last.
+        let null = serde_json::Value::Null;
+        for (what, claims) in [
+            (
+                "another audience",
+                vec![("aud", serde_json::json!("other"))],
+            ),
+            (
+                "an audience beside ours",
+                vec![("aud", serde_json::json!(["app", "other"]))],
+            ),
+            (
+                "another client's",
+                vec![("azp", serde_json::json!("other"))],
+            ),
+            (
+                "another issuer",
+                vec![("iss", serde_json::json!("https://other.example/"))],
+            ),
+            (
+                "an access token",
+                vec![("typ", serde_json::json!("Bearer"))],
+            ),
+            ("no iat", vec![("iat", null.clone())]),
+            ("no exp", vec![("exp", null.clone())]),
+            ("no sub", vec![("sub", null.clone())]),
+        ] {
+            set(&claims);
+            let answer = tokens.verify_at(&stand_in.token("test"), now).await;
+            assert!(
+                matches!(answer, Err(IdTokenError::Invalid(_))),
+                "{what}: {answer:?}"
+            );
+            assert_eq!(answer.unwrap_err().kind(), "invalid", "{what}");
+        }
+    }
+
+    /// Expired and signed with another key under the known `kid`, or with
+    /// a changed payload: not valid, never "expired".
+    #[tokio::test]
+    async fn a_token_that_fails_the_signature_is_never_called_expired() {
+        let stand_in = StandIn::start().await;
+        let tokens = id_tokens(&stand_in);
+        let now = unix_now();
+        let then = now - 86_400;
+        stand_in.claims.lock().unwrap().extend([
+            ("iat".into(), serde_json::json!(then)),
+            ("nbf".into(), serde_json::json!(then)),
+            ("exp".into(), serde_json::json!(then + 300)),
+        ]);
+        let token = stand_in.token("test");
+        let expired = tokens.verify_at(&token, now).await;
+        assert!(
+            matches!(expired, Err(IdTokenError::Expired(_))),
+            "{expired:?}"
+        );
+        // Made for this test.
+        let other_key = "-----BEGIN PRIVATE KEY-----
+MC4CAQAwBQYDK2VwBCIEICxpBQJs4Bv84QbczsCAy7Gxj62DmkFeos5sFprm7qK8
+-----END PRIVATE KEY-----
+";
+        let mut header = jsonwebtoken::Header::new(Algorithm::EdDSA);
+        header.kid = Some("test".into());
+        let claims = serde_json::json!({
+            "iss": stand_in.issuer.get().unwrap(), "aud": "app", "azp": "app",
+            "sub": "person-1", "typ": "Id", "iat": then, "exp": then + 300,
+        });
+        let forged = jsonwebtoken::encode(
+            &header,
+            &claims,
+            &jsonwebtoken::EncodingKey::from_ed_pem(other_key.as_bytes()).unwrap(),
+        )
+        .unwrap();
+        let mut parts: Vec<&str> = token.split('.').collect();
+        let payload = URL_SAFE_NO_PAD.encode(claims.to_string().replace("person-1", "person-2"));
+        parts[1] = &payload;
+        let changed = parts.join(".");
+        for (what, token) in [("another key", &forged), ("a changed payload", &changed)] {
+            for at in [then, now] {
+                let answer = tokens.verify_at(token, at).await;
+                assert!(
+                    matches!(answer, Err(IdTokenError::Invalid(_))),
+                    "{what} at {at}: {answer:?}"
+                );
+            }
+        }
     }
 
     #[test]

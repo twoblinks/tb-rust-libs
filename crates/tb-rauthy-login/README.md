@@ -109,6 +109,15 @@ let tokens = IdTokens::new(IdTokensConfig {
 let proof = tokens.verify(id_token).await?; // Invalid, Unavailable
 ```
 
+`verify_at(id_token, now)` checks at the caller's time (Unix seconds)
+instead of this computer's clock, for a service whose rules for a proof's
+age go by a clock of its own. Its `IdTokenError` tells a token that is
+valid in everything but its expiry (`Expired`, with what it said) from
+one that is not valid (`Invalid`): the expiry is checked last, so a token
+that fails the signature or any other check is never called expired.
+`IdTokenError::kind` names the kind of error without its text, which may
+quote a claim.
+
 The token is checked as a session's (Rauthy's signature by `kid`, EdDSA,
 `iss`, `typ`, `azp`, `exp`, `nbf`); beyond that the client is its only
 audience and it carries `iat`. No role and no nonce are asked for. The
