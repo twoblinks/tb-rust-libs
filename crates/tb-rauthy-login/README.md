@@ -93,6 +93,43 @@ and `LoginError::Forbidden` against the rest, which end the login as
 failed. A refused code (`4xx` but `429`) is `Refused`; `429` and `5xx` are
 `Unavailable`.
 
+## An ID token without a session
+
+`IdTokens` checks an ID token that a client of Rauthy sends to a service
+which has no login of its own: an app logs in at Rauthy itself and proves
+with its ID token who uses it.
+
+```rust
+let tokens = IdTokens::new(IdTokensConfig {
+    issuer: "https://auth.example.com/auth/v1/".into(),
+    client_id: "example-app".into(),
+    user_agent: concat!("example/", env!("CARGO_PKG_VERSION")).into(),
+    timing: Timing::default(),
+})?;
+let proof = tokens.verify(id_token).await?; // Invalid, Unavailable
+```
+
+`verify_at(id_token, now)` checks at the caller's time (Unix seconds)
+instead of this computer's clock, for a service whose rules for a proof's
+age go by a clock of its own. Its `IdTokenError` tells a token that is
+valid in everything but its expiry (`Expired`, with what it said) from
+one that is not valid (`Invalid`): the expiry is checked last, so a token
+that fails the signature or any other check is never called expired.
+`IdTokenError::kind` names the kind of error without its text, which may
+quote a claim.
+
+The token is checked as a session's (Rauthy's signature by `kid`, EdDSA,
+`iss`, `typ`, `azp`, `exp`, `nbf`); beyond that the client is its only
+audience and it carries `iat`. No role and no nonce are asked for. The
+`IdProof` has `sub`, `issued` (`iat`), `expires`, `logged_in`
+(`auth_time`, the time of the login; none without the claim or when it is
+no whole number of seconds), `name`, `given_name`, `family_name`, `email`
+and `email_verified` (false without the claim).
+Whose token it is, how old it may be and whether the address must be
+verified are the service's rules. Its `Debug` leaves out the name and
+the address. An ID token is a credential: the service neither keeps nor
+logs it.
+
 ## Rauthy's keys
 
 `Timing` sets how Rauthy is asked; its defaults are for serving. The keys
