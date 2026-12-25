@@ -1,5 +1,6 @@
-//! A user of [Rauthy](https://github.com/sebadob/rauthy)'s admin API by ID,
-//! with an API key: `GET <issuer>users/{id}` and
+//! A user of [Rauthy](https://github.com/sebadob/rauthy)'s admin API by ID
+//! or by email address, with an API key: `GET <issuer>users/{id}` or
+//! `GET <issuer>users/email/{address}`, and
 //! `Authorization: API-Key <name>$<secret>`.
 //!
 //! What goes wrong here would leak a user directory or send a key
@@ -8,6 +9,15 @@
 //! - An ID is 24 ASCII letters and digits ([`is_user_id`]), checked before
 //!   any request, and added to the issuer's URL as one path segment
 //!   ([`user_url`]), never formatted into a string.
+//! - An address is checked before any request ([`check_email`]: ASCII,
+//!   no `/`, `%` or control character, at most [`MAX_EMAIL_LEN`] bytes),
+//!   put in lower case, and added as one path segment in which every byte
+//!   but a letter, a digit, `-`, `.`, `_` and `~` is percent-encoded
+//!   ([`user_by_email_url`]). Without that, `../<id>` as an address would
+//!   ask for another user by ID.
+//! - A user found by address is [`Lookup::Found`] only if the address in
+//!   the answer is the one asked for, both in lower case; else it is
+//!   [`Lookup::NotFound`].
 //! - The `Authorization` header is marked sensitive; [`ApiKey`] and
 //!   [`Client`] print no key with `Debug`.
 //! - The issuer is `https`, or plain `http` on a loopback address alone,
@@ -17,7 +27,8 @@
 //!   refuse some script agents, for example Cloudflare, error 1010) and
 //!   trusts Mozilla's roots alone.
 //! - Errors never carry the URL (reqwest's through `without_url()`), the
-//!   ID, an answer's body, an email or a name: their texts are fixed.
+//!   ID, the address asked for, an answer's body, an email or a name:
+//!   their texts are fixed. Nothing here logs.
 //!   `User`'s `Debug` shows neither the ID nor the email and names.
 //! - A 404, 401 or 403 means something about the user or the key only
 //!   with Rauthy's own JSON error body: an unknown user is a 404 with the
@@ -28,7 +39,8 @@
 //!
 //! A caller that sends requests itself (through its own retries and caps)
 //! uses [`user_url`], [`ApiKey::header_value`] and [`parse_user`] without
-//! [`Client`].
+//! [`Client`]; by address, [`user_by_email_url`] and
+//! [`parse_user_by_email`].
 
 use std::fmt;
 use std::time::Duration;
@@ -62,6 +74,87 @@ pub fn is_user_id(id: &str) -> bool {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
 #[error("not a Rauthy user ID (24 ASCII letters and digits)")]
 pub struct InvalidId;
+
+/// The most bytes of an address that is looked up: the longest address a
+/// mail server takes (RFC 5321).
+pub const MAX_EMAIL_LEN: usize = 254;
+
+/// Whether `email` is an address that may be looked up: `<local>@<domain>`
+/// of 3 to [`MAX_EMAIL_LEN`] ASCII bytes, without `/`, `%` and control
+/// characters. The address becomes a part of the request's path, so this
+/// is checked before any request. Not a check of the address's syntax:
+/// Rauthy knows which addresses it has.
+///
+/// ASCII only, for now: how Rauthy compares an address with other
+/// characters is not verified.
+///
+/// # Errors
+///
+/// The rule the address breaks, the first of: its length, a `/`, a `%` or
+/// a control character, a character outside ASCII, its form. The texts do
+/// not quote it.
+pub fn check_email(email: &str) -> Result<(), InvalidEmail> {
+    if email.is_empty() || email.len() > MAX_EMAIL_LEN {
+        return Err(InvalidEmail::Length);
+    }
+    if email
+        .chars()
+        .any(|c| matches!(c, '/' | '%') || c.is_control())
+    {
+        return Err(InvalidEmail::Character);
+    }
+    if !email.is_ascii() {
+        return Err(InvalidEmail::NotAscii);
+    }
+    match email.split_once('@') {
+        Some((local, domain)) if !local.is_empty() && !domain.is_empty() => Ok(()),
+        _ => Err(InvalidEmail::Form),
+    }
+}
+
+/// An address [`check_email`] refuses. The texts do not repeat it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
+#[non_exhaustive]
+pub enum InvalidEmail {
+    /// Empty, or longer than [`MAX_EMAIL_LEN`] bytes.
+    #[error("the address is empty or longer than 254 bytes")]
+    Length,
+    /// A `/`, a `%` or a control character: what could make the address
+    /// more than one path segment, or another one.
+    #[error("the address has a `/`, a `%` or a control character")]
+    Character,
+    /// A character outside ASCII. Such an address may be a real one: a
+    /// caller can answer "no such user" for it.
+    #[error("the address has a character outside ASCII")]
+    NotAscii,
+    /// Not `<local>@<domain>` with both parts.
+    #[error("the address is not of the form local@domain")]
+    Form,
+}
+
+/// The address as it is asked for and compared: in ASCII lower case, as
+/// Rauthy stores addresses.
+fn normal_email(email: &str) -> String {
+    email.to_ascii_lowercase()
+}
+
+/// `email` as one path segment: every byte percent-encoded but the
+/// unreserved ones of RFC 3986 (ASCII letters and digits, `-`, `.`, `_`,
+/// `~`). So no byte of it means anything to a URL parser, here or at the
+/// server: no `/`, `?`, `#`, `%`, `\` or `+`.
+fn email_segment(email: &str) -> String {
+    use fmt::Write as _;
+
+    let mut segment = String::with_capacity(email.len() + 2);
+    for byte in email.bytes() {
+        if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'.' | b'_' | b'~') {
+            segment.push(char::from(byte));
+        } else {
+            write!(segment, "%{byte:02X}").expect("writing to a String does not fail");
+        }
+    }
+    segment
+}
 
 /// An API key, `<name>$<secret>` as Rauthy's admin UI shows it once.
 /// `Debug` does not print it.
@@ -192,7 +285,58 @@ pub enum UrlError {
     Issuer(#[from] IssuerError),
 }
 
-/// A user's account, from `GET /auth/v1/users/{id}` (Rauthy 0.37's
+/// `<issuer>users/email/<address>`: the address checked ([`check_email`]),
+/// in lower case, and one percent-encoded path segment added to the
+/// issuer's path (with or without its trailing `/`), the issuer's query
+/// and fragment dropped. Example: `Ada+x@Example.org` gives
+/// `users/email/ada%2Bx%40example.org`.
+///
+/// # Errors
+///
+/// [`EmailUrlError::InvalidEmail`] for an address [`check_email`] refuses,
+/// [`EmailUrlError::Issuer`] for an issuer [`check_issuer`] refuses.
+pub fn user_by_email_url(issuer: &Url, email: &str) -> Result<Url, EmailUrlError> {
+    check_email(email)?;
+    check_issuer(issuer)?;
+    let mut url = issuer.clone();
+    url.set_query(None);
+    url.set_fragment(None);
+    url.path_segments_mut()
+        .map_err(|()| EmailUrlError::Issuer(IssuerError::NotABaseUrl))?
+        .pop_if_empty()
+        .push("users")
+        .push("email");
+    // Not `push`: it would encode the segment's `%` again, and leave `+`
+    // and `\` as they are.
+    let parent = url.path().to_owned();
+    let segment = email_segment(&normal_email(email));
+    url.set_path(&format!("{parent}/{segment}"));
+    // The URL parser changed nothing: the address is the one segment added.
+    // It drops a segment of dots alone, which `check_email` refuses (no
+    // `@`).
+    let added = url
+        .path()
+        .strip_prefix(parent.as_str())
+        .and_then(|rest| rest.strip_prefix('/'));
+    if added != Some(segment.as_str()) {
+        return Err(EmailUrlError::InvalidEmail(InvalidEmail::Form));
+    }
+    Ok(url)
+}
+
+/// Why [`user_by_email_url`] builds no URL. The texts quote neither the
+/// address nor the issuer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
+#[non_exhaustive]
+pub enum EmailUrlError {
+    #[error(transparent)]
+    InvalidEmail(#[from] InvalidEmail),
+    #[error(transparent)]
+    Issuer(#[from] IssuerError),
+}
+
+/// A user's account, from `GET /auth/v1/users/{id}` and
+/// `GET /auth/v1/users/email/{address}` (Rauthy 0.38's
 /// `UserResponse`); Rauthy's other fields are ignored. `Debug` shows
 /// neither the ID nor the email and names, so that a logged [`Lookup`]
 /// does not tell whose account it is.
@@ -208,6 +352,9 @@ pub struct User {
     pub family_name: Option<String>,
     /// No default: a missing field is a malformed answer, never "disabled".
     pub enabled: bool,
+    /// Whether the person proved that the address is theirs. No default: a
+    /// missing field is a malformed answer, never "not verified".
+    pub email_verified: bool,
     /// No default: a missing field is a malformed answer, never "no roles".
     pub roles: Vec<String>,
     /// Unix seconds after which the account is expired. Rauthy disables
@@ -240,20 +387,22 @@ impl fmt::Debug for User {
             .field("given_name", &hidden(&self.given_name))
             .field("family_name", &hidden(&self.family_name))
             .field("enabled", &self.enabled)
+            .field("email_verified", &self.email_verified)
             .field("roles", &self.roles)
             .field("user_expires", &self.user_expires)
             .finish()
     }
 }
 
-/// What Rauthy says about a user ID.
+/// What Rauthy says about a user ID, or about an address.
 #[derive(Debug)]
 #[non_exhaustive]
 pub enum Lookup {
     /// `200` with the user's account.
     Found(User),
     /// Rauthy's own `404`, its JSON error body with the error `NotFound`:
-    /// no such user.
+    /// no such user. By address also: Rauthy answered a user with another
+    /// address than the one asked for.
     NotFound,
     /// Rauthy's own `401` or `403` (its JSON error body): the API key is
     /// refused (expired, revoked, without Users: read).
@@ -265,7 +414,7 @@ pub enum Lookup {
 }
 
 /// Why there is no answer about the user. The texts are fixed: status and
-/// kind, never the URL, the ID or the body.
+/// kind, never the URL, the ID, the address or the body.
 #[derive(Debug, Error)]
 #[non_exhaustive]
 pub enum Unavailable {
@@ -323,11 +472,43 @@ fn rauthy_error(body: &[u8]) -> Option<ErrorType> {
 /// one).
 #[must_use]
 pub fn parse_user(id: &str, status: StatusCode, body: &[u8]) -> Lookup {
+    parse(status, body, |user| {
+        if user.id == id {
+            Lookup::Found(user)
+        } else {
+            Lookup::Unavailable(Unavailable::Malformed)
+        }
+    })
+}
+
+/// What Rauthy's answer to `GET users/email/<address>` means: its status
+/// and its body (as much as the caller read; a `200`, `401`, `403` and
+/// `404` need one).
+///
+/// A user is [`Lookup::Found`] only if the answer's address is `email`,
+/// both in ASCII lower case. Another address, or none, is
+/// [`Lookup::NotFound`]: the caller asked about `email`, and Rauthy has
+/// said nothing about it.
+#[must_use]
+pub fn parse_user_by_email(email: &str, status: StatusCode, body: &[u8]) -> Lookup {
+    let asked = normal_email(email);
+    parse(status, body, |user| {
+        if user.email.as_deref().map(normal_email) == Some(asked) {
+            Lookup::Found(user)
+        } else {
+            Lookup::NotFound
+        }
+    })
+}
+
+/// [`parse_user`] and [`parse_user_by_email`]: `found` decides about a
+/// `200`'s account.
+fn parse(status: StatusCode, body: &[u8], found: impl FnOnce(User) -> Lookup) -> Lookup {
     match status {
         StatusCode::OK => match serde_json::from_slice::<User>(body) {
             // The serde error is dropped: it may quote the body.
-            Ok(user) if user.id == id => Lookup::Found(user),
-            _ => Lookup::Unavailable(Unavailable::Malformed),
+            Ok(user) => found(user),
+            Err(_) => Lookup::Unavailable(Unavailable::Malformed),
         },
         StatusCode::NOT_FOUND => match rauthy_error(body) {
             Some(ErrorType::Name(name)) if name == "NotFound" => Lookup::NotFound,
@@ -475,24 +656,53 @@ impl Client {
         }
         let url = user_url(&self.issuer, id)
             .expect("`Client::new` checked the issuer, and the ID its form just now");
-        let response = match self
+        Ok(match self.get(url).await {
+            Ok((status, body)) => parse_user(id, status, &body),
+            Err(unavailable) => Lookup::Unavailable(unavailable),
+        })
+    }
+
+    /// The user with the address `email`:
+    /// `GET <issuer>users/email/<address>` ([`user_by_email_url`]).
+    /// [`Lookup::Found`] only for a user whose address in Rauthy's answer
+    /// is `email`, both in lower case ([`parse_user_by_email`]). Whether
+    /// the user is enabled and the address verified is the caller's to
+    /// check ([`User::enabled`], [`User::email_verified`],
+    /// [`User::user_expires`]).
+    ///
+    /// # Errors
+    ///
+    /// [`check_email`] refuses the address; then nothing is sent.
+    pub async fn get_user_by_email(&self, email: &str) -> Result<Lookup, InvalidEmail> {
+        let url = match user_by_email_url(&self.issuer, email) {
+            Ok(url) => url,
+            Err(EmailUrlError::InvalidEmail(invalid)) => return Err(invalid),
+            // `Client::new` checked the issuer.
+            Err(EmailUrlError::Issuer(_)) => {
+                return Ok(Lookup::Unavailable(Unavailable::Malformed));
+            }
+        };
+        Ok(match self.get(url).await {
+            Ok((status, body)) => parse_user_by_email(email, status, &body),
+            Err(unavailable) => Lookup::Unavailable(unavailable),
+        })
+    }
+
+    /// The status of `GET url` with the key, and the body if the status
+    /// needs one ([`needs_body`]), at most `max_body` bytes of it.
+    async fn get(&self, url: Url) -> Result<(StatusCode, Vec<u8>), Unavailable> {
+        let response = self
             .http
             .get(url)
             .header(AUTHORIZATION, self.authorization.clone())
             .send()
             .await
-        {
-            Ok(response) => response,
-            Err(e) => return Ok(Lookup::Unavailable(Unavailable::Request(e.without_url()))),
-        };
+            .map_err(|e| Unavailable::Request(e.without_url()))?;
         let status = response.status();
         if !needs_body(status) {
-            return Ok(parse_user(id, status, &[]));
+            return Ok((status, Vec::new()));
         }
-        Ok(match read_capped(response, self.max_body).await {
-            Ok(body) => parse_user(id, status, &body),
-            Err(unavailable) => Lookup::Unavailable(unavailable),
-        })
+        Ok((status, read_capped(response, self.max_body).await?))
     }
 }
 
