@@ -46,10 +46,10 @@
       },
       "locked": {
         "dir": "nix",
-        "lastModified": 1798001085,
-        "narHash": "sha256-4MWfJYOoCTKsKCKjhK6eRcNh7O9GP57jcBQhZLSKERE=",
+        "lastModified": 1798138170,
+        "narHash": "sha256-8FPbj0NQKIi1opD0fqHeIPOL09B1kxe1Pf1FukT0cv8=",
         "ref": "refs/heads/main",
-        "rev": "2002f5800b98d9fa30477abdba8d28a8874814bc",
+        "rev": "e11ba8f740a2d883ba3a6753dc62d0404efcd844",
         "shallow": true,
         "type": "git",
         "url": "https://github.com/twoblinks/conventions"
@@ -90,10 +90,10 @@
         ]
       },
       "locked": {
-        "lastModified": 1797864182,
-        "narHash": "sha256-JqUYy8/hjsHZw/HnCyY3TcjUrsUdadkoZ2YZ3ap54ZA=",
+        "lastModified": 1797947096,
+        "narHash": "sha256-WL2OgzSqwHhEZ4HJlI2k4GCI8+ibVhZ8uygg5vvNmo0=",
         "ref": "refs/heads/main",
-        "rev": "2fc69d738d83bb152abe53341709d49952ab45d5",
+        "rev": "757b2ac18143970ba45009f8d809ea76bcc59f10",
         "shallow": true,
         "type": "git",
         "url": "https://github.com/nix-community/fenix"
@@ -140,10 +140,10 @@
         "systems": "systems"
       },
       "locked": {
-        "lastModified": 1797914558,
-        "narHash": "sha256-GfnyDbRNTTvoq4JnLSy+d3jRMTDyklHALmmctLYRoto=",
+        "lastModified": 1798005845,
+        "narHash": "sha256-rIsZCNtX69UwUtzWCSPoAKdZxHiAnJx0MHiueylEz7o=",
         "ref": "refs/heads/main",
-        "rev": "e74d995463b46319bf3099c232e768a1316e562c",
+        "rev": "e5e483bbf77175d7f71e3e656021c6644bd2f774",
         "shallow": true,
         "type": "git",
         "url": "https://github.com/numtide/llm-agents.nix"
