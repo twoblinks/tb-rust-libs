@@ -1,6 +1,6 @@
 [package]
 name = "tb-rauthy-admin"
-description = "A user of Rauthy's admin API by ID, with an API key: the ID one path segment, no redirects, a body cap, errors without the URL"
+description = "A user of Rauthy's admin API by ID or by email address, with an API key: the ID or the address one path segment, no redirects, a body cap, errors without the URL"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

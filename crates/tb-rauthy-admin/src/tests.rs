@@ -14,6 +14,9 @@ use super::*;
 
 const ID: &str = "hkRQx2Wq9VbN3mZpL7aTcY4e";
 const OTHER: &str = "Zz9Yy8Xx7Ww6Vv5Uu4Tt3Ss2";
+const EMAIL: &str = "ada@example.org";
+/// [`EMAIL`] as [`user_by_email_url`] sends it.
+const EMAIL_SEGMENT: &str = "ada%40example.org";
 const SECRET: &str = "s3cr3t-Value-0123456789";
 const USER_AGENT: &str = "tb-rauthy-admin-test/1";
 
@@ -75,10 +78,15 @@ fn json(status: u16, body: &serde_json::Value) -> Response {
     answer(status, "application/json", body.to_string())
 }
 
-/// As Rauthy 0.37 answers `GET /users/{id}`.
+/// As Rauthy 0.38 answers `GET /users/{id}`.
 fn account(id: &str) -> serde_json::Value {
+    account_of(id, EMAIL)
+}
+
+/// As Rauthy 0.38 answers `GET /users/email/{address}` for `email`.
+fn account_of(id: &str, email: &str) -> serde_json::Value {
     serde_json::json!({
-        "id": id, "email": "ada@example.org", "given_name": "Ada", "family_name": "Lovelace",
+        "id": id, "email": email, "given_name": "Ada", "family_name": "Lovelace",
         "language": "en", "roles": ["admin"], "groups": null, "enabled": true,
         "email_verified": true, "created_at": 1, "account_type": "password",
         "user_expires": null, "user_values": {}
@@ -122,14 +130,18 @@ fn printed(error: &(dyn std::error::Error + 'static)) -> String {
 }
 
 /// No URL (hyper's `Debug` of a failed connect shows the address, which
-/// is not secret), no ID, email, name or key.
+/// is not secret), no ID, email (as it is, in upper case or as a path
+/// segment), name or key.
 fn assert_no_secrets(text: &str) {
     for leak in [
         ID,
         "users/",
         "/auth/v1",
         "http://",
-        "ada@example.org",
+        EMAIL,
+        EMAIL_SEGMENT,
+        "ADA@",
+        "example.org",
         "Ada",
         "Lovelace",
         SECRET,
@@ -150,6 +162,7 @@ async fn found() {
     assert_eq!(user.family_name.as_deref(), Some("Lovelace"));
     assert_eq!(user.name().as_deref(), Some("Ada Lovelace"));
     assert!(user.enabled);
+    assert!(user.email_verified);
     assert_eq!(user.roles, ["admin"]);
     assert_eq!(user.user_expires, None);
     let seen = seen.lock().unwrap();
@@ -165,7 +178,7 @@ async fn found() {
 async fn found_without_names() {
     let body = serde_json::json!({
         "id": ID, "email": "ada@example.org", "given_name": null,
-        "roles": [], "enabled": false
+        "roles": [], "enabled": false, "email_verified": false
     });
     let (issuer, _) = stand_in(move |_| json(200, &body)).await;
     let Ok(Lookup::Found(user)) = client(issuer).get_user(ID).await else {
@@ -175,6 +188,7 @@ async fn found_without_names() {
     assert_eq!(user.family_name, None);
     assert_eq!(user.name(), None);
     assert!(!user.enabled);
+    assert!(!user.email_verified);
 }
 
 #[tokio::test]
@@ -185,14 +199,22 @@ async fn another_users_account_or_a_short_form_is_malformed() {
         matches!(lookup, Lookup::Unavailable(Unavailable::Malformed)),
         "{lookup:?}"
     );
-    // Without roles and `enabled`: never "no roles" or "disabled".
-    let (issuer, _) =
-        stand_in(|_| json(200, &serde_json::json!({ "id": ID, "email": "a@b" }))).await;
-    let lookup = client(issuer).get_user(ID).await.unwrap();
-    assert!(
-        matches!(lookup, Lookup::Unavailable(Unavailable::Malformed)),
-        "{lookup:?}"
-    );
+    // Without roles, `enabled` or `email_verified`: never "no roles",
+    // "disabled" or "not verified".
+    for missing in ["roles", "enabled", "email_verified"] {
+        let mut body = account(ID);
+        body.as_object_mut().unwrap().remove(missing).unwrap();
+        let by_id = parse_user(ID, StatusCode::OK, body.to_string().as_bytes());
+        assert!(
+            matches!(by_id, Lookup::Unavailable(Unavailable::Malformed)),
+            "{missing}: {by_id:?}"
+        );
+        let by_email = parse_user_by_email(EMAIL, StatusCode::OK, body.to_string().as_bytes());
+        assert!(
+            matches!(by_email, Lookup::Unavailable(Unavailable::Malformed)),
+            "{missing}: {by_email:?}"
+        );
+    }
 }
 
 #[tokio::test]
@@ -652,7 +674,8 @@ fn a_users_debug_shows_no_id_email_or_name() {
     };
     let debug = format!("{:?}", Lookup::Found(user));
     assert!(debug.contains("admin"), "{debug}");
-    for hidden in [ID, "ada@example.org", "Ada", "Lovelace"] {
+    assert!(debug.contains("email_verified: true"), "{debug}");
+    for hidden in [ID, EMAIL, "Ada", "Lovelace"] {
         assert!(!debug.contains(hidden), "{debug}");
     }
 }
@@ -686,6 +709,7 @@ async fn errors_print_no_id_or_url() {
         Unavailable::Foreign(StatusCode::FORBIDDEN),
         Unavailable::TooLarge(64),
         Unavailable::Malformed,
+        Unavailable::Issuer(IssuerError::PlainHttp),
     ] {
         assert_no_secrets(&printed(&e));
     }
@@ -713,4 +737,384 @@ async fn errors_print_no_id_or_url() {
         panic!("not found");
     };
     assert_no_secrets(&printed(&e));
+}
+
+// By address.
+
+/// The lookup of [`EMAIL`] against a stand-in that answers once with
+/// `response`.
+async fn lookup_email_once(response: Response) -> Lookup {
+    let response = Arc::new(Mutex::new(Some(response)));
+    let (issuer, _) = stand_in(move |_| response.lock().unwrap().take().unwrap()).await;
+    client(issuer).get_user_by_email(EMAIL).await.unwrap()
+}
+
+#[tokio::test]
+async fn found_by_address() {
+    let (issuer, seen) = stand_in(|_| json(200, &account(ID))).await;
+    let Ok(Lookup::Found(user)) = client(issuer).get_user_by_email(EMAIL).await else {
+        panic!("not found");
+    };
+    assert_eq!(user.id, ID);
+    assert_eq!(user.email.as_deref(), Some(EMAIL));
+    assert!(user.email_verified);
+    let seen = seen.lock().unwrap();
+    assert_eq!(seen.len(), 1);
+    assert_eq!(
+        seen[0].path,
+        format!("/auth/v1/users/email/{EMAIL_SEGMENT}")
+    );
+    assert_eq!(seen[0].query, None);
+    assert_eq!(
+        seen[0].authorization.as_deref(),
+        Some(format!("API-Key trail${SECRET}").as_str())
+    );
+    assert_eq!(seen[0].user_agent.as_deref(), Some(USER_AGENT));
+}
+
+/// Addresses [`check_email`] takes, each with the one path segment it is
+/// sent as: in lower case, every byte but letters, digits, `-`, `.`, `_`
+/// and `~` percent-encoded.
+const SEGMENTS: [(&str, &str); 12] = [
+    ("ada@example.org", "ada%40example.org"),
+    ("Ada.Lovelace@Example.ORG", "ada.lovelace%40example.org"),
+    ("ada+lists@example.org", "ada%2Blists%40example.org"),
+    ("a?b=c@example.org", "a%3Fb%3Dc%40example.org"),
+    ("a#b@example.org", "a%23b%40example.org"),
+    ("a b@example.org", "a%20b%40example.org"),
+    ("a\\b@example.org", "a%5Cb%40example.org"),
+    ("a;b:c&d@example.org", "a%3Bb%3Ac%26d%40example.org"),
+    ("..@example.org", "..%40example.org"),
+    ("a-b_c~d@example.org", "a-b_c~d%40example.org"),
+    ("a@b@example.org", "a%40b%40example.org"),
+    ("\"a\"<b>@[::1]", "%22a%22%3Cb%3E%40%5B%3A%3A1%5D"),
+];
+
+#[tokio::test]
+async fn the_address_is_one_encoded_path_segment() {
+    let asked = Arc::new(Mutex::new(String::new()));
+    let answer_for = asked.clone();
+    let (issuer, seen) = stand_in(move |_| {
+        json(
+            200,
+            &account_of(ID, &answer_for.lock().unwrap().to_ascii_lowercase()),
+        )
+    })
+    .await;
+    let base = issuer.as_str().to_owned();
+    let issuers = [
+        base.clone(),
+        base.trim_end_matches('/').to_owned(),
+        format!("{base}?x=1#y"),
+    ];
+    let mut requests = 0;
+    for (email, segment) in SEGMENTS {
+        assert_eq!(check_email(email), Ok(()), "{email}");
+        asked.lock().unwrap().replace_range(.., email);
+        for issuer in &issuers {
+            let issuer = Url::parse(issuer).unwrap();
+            let url = user_by_email_url(&issuer, email).unwrap();
+            assert_eq!(url.as_str(), format!("{base}users/email/{segment}"));
+            assert_eq!(
+                url.path_segments().unwrap().collect::<Vec<_>>(),
+                ["auth", "v1", "users", "email", segment]
+            );
+            let lookup = client(issuer).get_user_by_email(email).await;
+            assert!(
+                matches!(lookup, Ok(Lookup::Found(_))),
+                "{email}: {lookup:?}"
+            );
+            requests += 1;
+            let seen = seen.lock().unwrap();
+            assert_eq!(seen.len(), requests, "{email}");
+            let request = seen.last().unwrap();
+            assert_eq!(request.path, format!("/auth/v1/users/email/{segment}"));
+            assert_eq!(request.query, None, "{email}");
+        }
+    }
+}
+
+#[test]
+fn email_segment_encodes_every_byte_but_unreserved() {
+    // What `check_email` refuses first is one segment all the same.
+    for (email, segment) in [
+        ("a/../b", "a%2F..%2Fb"),
+        (
+            "../hkRQx2Wq9VbN3mZpL7aTcY4e",
+            "..%2FhkRQx2Wq9VbN3mZpL7aTcY4e",
+        ),
+        ("%2e%2e", "%252e%252e"),
+        ("a%2Fb", "a%252Fb"),
+        ("a?b#c d+e", "a%3Fb%23c%20d%2Be"),
+        ("a\\b\n\0", "a%5Cb%0A%00"),
+        ("j\u{fc}rgen@example.org", "j%C3%BCrgen%40example.org"),
+    ] {
+        assert_eq!(email_segment(email), segment, "{email:?}");
+    }
+    for byte in 0..=u8::MAX {
+        let bytes = [b'a', byte];
+        let Ok(text) = std::str::from_utf8(&bytes) else {
+            continue;
+        };
+        let segment = email_segment(text);
+        let unreserved = byte.is_ascii_alphanumeric() || b"-._~".contains(&byte);
+        if unreserved {
+            assert_eq!(segment, text);
+        } else {
+            assert_eq!(segment, format!("a%{byte:02X}"));
+        }
+    }
+}
+
+#[tokio::test]
+async fn an_invalid_address_is_refused_without_a_request() {
+    let (issuer, seen) = stand_in(|_| json(200, &account(ID))).await;
+    let client = client(issuer);
+    let long = format!("{}@example.org", "a".repeat(MAX_EMAIL_LEN));
+    for (email, why) in [
+        ("", InvalidEmail::Length),
+        (long.as_str(), InvalidEmail::Length),
+        ("a/../b@example.org", InvalidEmail::Character),
+        ("../hkRQx2Wq9VbN3mZpL7aTcY4e", InvalidEmail::Character),
+        ("ada@example.org/../../roles", InvalidEmail::Character),
+        ("%2e%2e", InvalidEmail::Character),
+        ("ada%40example.org", InvalidEmail::Character),
+        ("a%2Fb@example.org", InvalidEmail::Character),
+        ("ada@example.org\n", InvalidEmail::Character),
+        ("ada\0@example.org", InvalidEmail::Character),
+        ("ada\u{7f}@example.org", InvalidEmail::Character),
+        ("ada\u{85}@example.org", InvalidEmail::Character),
+        ("j\u{fc}rgen/@example.org", InvalidEmail::Character),
+        (".", InvalidEmail::Form),
+        ("..", InvalidEmail::Form),
+        ("hkRQx2Wq9VbN3mZpL7aTcY4e", InvalidEmail::Form),
+        ("example.org", InvalidEmail::Form),
+        ("@example.org", InvalidEmail::Form),
+        ("ada@", InvalidEmail::Form),
+    ] {
+        assert_eq!(check_email(email), Err(why), "{email:?}");
+        let lookup = client.get_user_by_email(email).await;
+        assert!(matches!(lookup, Err(e) if e == why), "{email:?}");
+        assert_eq!(
+            user_by_email_url(&client.issuer, email),
+            Err(EmailUrlError::InvalidEmail(why)),
+            "{email:?}"
+        );
+    }
+    // The longest address that is taken.
+    let longest = format!("{}@example.org", "a".repeat(MAX_EMAIL_LEN - 12));
+    assert_eq!(longest.len(), MAX_EMAIL_LEN);
+    assert_eq!(check_email(&longest), Ok(()));
+    assert!(seen.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn an_address_outside_ascii_is_refused_without_a_request() {
+    let (issuer, seen) = stand_in(|_| json(200, &account(ID))).await;
+    let client = client(issuer);
+    for email in [
+        "j\u{fc}rgen@example.org",
+        "ada@b\u{fc}cher.example",
+        // A capital sharp s, a Kelvin sign and a full-width `@`: what
+        // lower-casing or a normal form could turn into ASCII.
+        "stra\u{1e9e}e@example.org",
+        "\u{212a}elvin@example.org",
+        "ada\u{ff20}example.org",
+        "\u{65e5}\u{672c}@example.org",
+    ] {
+        assert_eq!(check_email(email), Err(InvalidEmail::NotAscii), "{email}");
+        let lookup = client.get_user_by_email(email).await;
+        assert!(
+            matches!(lookup, Err(InvalidEmail::NotAscii)),
+            "{email}: {lookup:?}"
+        );
+        assert_eq!(
+            user_by_email_url(&client.issuer, email),
+            Err(EmailUrlError::InvalidEmail(InvalidEmail::NotAscii))
+        );
+    }
+    assert!(seen.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn another_address_in_the_answer_is_not_found() {
+    for other in [
+        "grace@example.org",
+        "ada@example.com",
+        "ada@example.org.example",
+        " ada@example.org",
+        "",
+    ] {
+        let lookup = lookup_email_once(json(200, &account_of(ID, other))).await;
+        assert!(matches!(lookup, Lookup::NotFound), "{other:?}: {lookup:?}");
+    }
+    // No address at all.
+    let mut body = account(ID);
+    body.as_object_mut().unwrap().remove("email").unwrap();
+    let lookup = lookup_email_once(json(200, &body)).await;
+    assert!(matches!(lookup, Lookup::NotFound), "{lookup:?}");
+}
+
+#[tokio::test]
+async fn the_answers_address_is_compared_in_lower_case() {
+    for (asked, answered) in [
+        ("Ada@Example.ORG", "ada@example.org"),
+        ("ada@example.org", "ADA@example.org"),
+    ] {
+        let (issuer, _) = stand_in(move |_| json(200, &account_of(ID, answered))).await;
+        let lookup = client(issuer).get_user_by_email(asked).await;
+        assert!(
+            matches!(lookup, Ok(Lookup::Found(_))),
+            "{asked}: {lookup:?}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn by_address_rauthys_404_is_not_found_and_a_foreign_one_unavailable() {
+    let lookup = lookup_email_once(rauthy_not_found()).await;
+    assert!(matches!(lookup, Lookup::NotFound), "{lookup:?}");
+    let lookup = lookup_email_once(answer(404, "text/html", "<html>404</html>")).await;
+    assert!(
+        matches!(lookup, Lookup::Unavailable(Unavailable::Foreign(s)) if s == StatusCode::NOT_FOUND),
+        "{lookup:?}"
+    );
+}
+
+#[tokio::test]
+async fn by_address_errors_print_no_address_or_url() {
+    // A refused key.
+    for (status, error) in [(401, "Unauthorized"), (403, "Forbidden")] {
+        let lookup = lookup_email_once(json(
+            status,
+            &serde_json::json!({ "error": error, "message": format!("no {EMAIL}") }),
+        ))
+        .await;
+        assert!(
+            matches!(lookup, Lookup::Unauthorized(s) if s.as_u16() == status),
+            "{lookup:?}"
+        );
+        assert_no_secrets(&format!("{lookup:?}"));
+    }
+    // A page of something in front, a 5xx and a 429, each quoting the
+    // address.
+    for status in [401, 403, 404, 429, 500, 502, 503] {
+        let lookup =
+            lookup_email_once(answer(status, "text/html", format!("<p>{EMAIL}</p>"))).await;
+        let Lookup::Unavailable(e) = lookup else {
+            panic!("{status}: {lookup:?}");
+        };
+        assert!(
+            matches!(&e, Unavailable::Foreign(s) | Unavailable::Status(s) if s.as_u16() == status),
+            "{e:?}"
+        );
+        assert_no_secrets(&printed(&e));
+    }
+    // A 200 that is no account.
+    let lookup = lookup_email_once(answer(200, "text/html", format!("<p>{EMAIL}</p>"))).await;
+    let Lookup::Unavailable(e @ Unavailable::Malformed) = lookup else {
+        panic!("{lookup:?}");
+    };
+    assert_no_secrets(&printed(&e));
+    // No answer: a port nobody listens on.
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = listener.local_addr().unwrap();
+    drop(listener);
+    let issuer = Url::parse(&format!("http://{address}/auth/v1/")).unwrap();
+    let lookup = client(issuer).get_user_by_email(EMAIL).await.unwrap();
+    let Lookup::Unavailable(e @ Unavailable::Request(_)) = lookup else {
+        panic!("{lookup:?}");
+    };
+    assert_no_secrets(&printed(&e));
+    // An answer that breaks off.
+    let issuer = raw_server(
+        b"HTTP/1.1 200 OK\r\ncontent-length: 1000\r\nconnection: close\r\n\r\n{\"id\":".to_vec(),
+    )
+    .await;
+    let lookup = client(issuer).get_user_by_email(EMAIL).await.unwrap();
+    let Lookup::Unavailable(e @ Unavailable::Request(_)) = lookup else {
+        panic!("{lookup:?}");
+    };
+    assert_no_secrets(&printed(&e));
+    // A user found prints no address, and neither does "not found".
+    let found = lookup_email_once(json(200, &account(ID))).await;
+    assert!(matches!(found, Lookup::Found(_)));
+    assert_no_secrets(&format!("{found:?}"));
+    // The crate's own refusals.
+    for e in [
+        InvalidEmail::Length,
+        InvalidEmail::Character,
+        InvalidEmail::NotAscii,
+        InvalidEmail::Form,
+    ] {
+        assert_no_secrets(&printed(&e));
+        assert_no_secrets(&printed(&EmailUrlError::InvalidEmail(e)));
+    }
+    let plain = Url::parse("http://example.org/auth/v1/").unwrap();
+    let Err(e) = user_by_email_url(&plain, EMAIL) else {
+        panic!("built");
+    };
+    assert_eq!(e, EmailUrlError::Issuer(IssuerError::PlainHttp));
+    assert_no_secrets(&printed(&e));
+}
+
+#[tokio::test]
+async fn by_address_a_redirect_is_not_followed() {
+    let (issuer, seen) = stand_in(|path| {
+        if path.ends_with(EMAIL_SEGMENT) {
+            Response::builder()
+                .status(302)
+                .header("location", format!("/auth/v1/users/{OTHER}"))
+                .body(Body::empty())
+                .unwrap()
+        } else {
+            json(200, &account(OTHER))
+        }
+    })
+    .await;
+    let lookup = client(issuer).get_user_by_email(EMAIL).await.unwrap();
+    assert!(
+        matches!(lookup, Lookup::Unavailable(Unavailable::Status(s)) if s.as_u16() == 302),
+        "{lookup:?}"
+    );
+    let seen = seen.lock().unwrap();
+    assert_eq!(seen.len(), 1, "{seen:?}");
+    assert_eq!(
+        seen[0].path,
+        format!("/auth/v1/users/email/{EMAIL_SEGMENT}")
+    );
+}
+
+#[tokio::test]
+async fn by_address_an_answer_over_the_cap_is_unavailable() {
+    let body = account(ID).to_string();
+    for (max, fits) in [(body.len(), true), (body.len() - 1, false), (64, false)] {
+        let (issuer, _) = stand_in(|_| json(200, &account(ID))).await;
+        let client = Client::new(Config::new(issuer, key(), USER_AGENT).max_body(max)).unwrap();
+        let lookup = client.get_user_by_email(EMAIL).await.unwrap();
+        if fits {
+            assert!(matches!(lookup, Lookup::Found(_)), "{max}: {lookup:?}");
+        } else {
+            assert!(
+                matches!(lookup, Lookup::Unavailable(Unavailable::TooLarge(m)) if m == max),
+                "{max}: {lookup:?}"
+            );
+        }
+    }
+    // Chunked, without a Content-Length.
+    let chunk = "x".repeat(1000);
+    let mut response = b"HTTP/1.1 200 OK\r\ncontent-type: application/json\r\n\
+        transfer-encoding: chunked\r\nconnection: close\r\n\r\n"
+        .to_vec();
+    for _ in 0..100 {
+        response.extend_from_slice(format!("{:x}\r\n{chunk}\r\n", chunk.len()).as_bytes());
+    }
+    response.extend_from_slice(b"0\r\n\r\n");
+    let issuer = raw_server(response).await;
+    let small = Client::new(Config::new(issuer, key(), USER_AGENT).max_body(10_000)).unwrap();
+    let lookup = small.get_user_by_email(EMAIL).await.unwrap();
+    assert!(
+        matches!(lookup, Lookup::Unavailable(Unavailable::TooLarge(10_000))),
+        "{lookup:?}"
+    );
 }
