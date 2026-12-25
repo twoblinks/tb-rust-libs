@@ -709,6 +709,7 @@ async fn errors_print_no_id_or_url() {
         Unavailable::Foreign(StatusCode::FORBIDDEN),
         Unavailable::TooLarge(64),
         Unavailable::Malformed,
+        Unavailable::Issuer(IssuerError::PlainHttp),
     ] {
         assert_no_secrets(&printed(&e));
     }

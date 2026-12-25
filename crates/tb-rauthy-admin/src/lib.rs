@@ -438,6 +438,11 @@ pub enum Unavailable {
     /// A `200` that is not the asked user's account.
     #[error("Rauthy's answer is not the user's account")]
     Malformed,
+    /// The client's issuer is not one to ask ([`check_issuer`]), so
+    /// nothing was sent. [`Client::new`] refuses such an issuer, so a
+    /// [`Client`] does not answer this.
+    #[error("nothing was sent to Rauthy")]
+    Issuer(#[source] IssuerError),
 }
 
 /// Rauthy's error body (its `ErrorResponse`), `{"error", "message"}`.
@@ -678,8 +683,8 @@ impl Client {
             Ok(url) => url,
             Err(EmailUrlError::InvalidEmail(invalid)) => return Err(invalid),
             // `Client::new` checked the issuer.
-            Err(EmailUrlError::Issuer(_)) => {
-                return Ok(Lookup::Unavailable(Unavailable::Malformed));
+            Err(EmailUrlError::Issuer(issuer)) => {
+                return Ok(Lookup::Unavailable(Unavailable::Issuer(issuer)));
             }
         };
         Ok(match self.get(url).await {
