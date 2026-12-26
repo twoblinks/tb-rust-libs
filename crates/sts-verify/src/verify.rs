@@ -196,7 +196,9 @@ pub(crate) async fn read_limited(
 
 #[derive(Debug, Error)]
 pub enum VerifyError {
-    /// The token is not acceptable. The message is for the log, not the client.
+    /// The token is not acceptable. The message is for the log, not the
+    /// client; it holds no text that the token's sender chose, at most the
+    /// name of a known algorithm.
     #[error("invalid token: {0}")]
     Invalid(String),
     /// The token is ours and acceptable in every other respect, but its
@@ -206,7 +208,8 @@ pub enum VerifyError {
     /// [`Invalid`]: VerifyError::Invalid
     #[error("the token has expired")]
     Expired,
-    /// The token names a key the issuer does not publish.
+    /// The token names a key the issuer does not publish. The message
+    /// quotes the key id, which the sender chose.
     #[error("unknown key id {0:?}")]
     UnknownKey(Option<String>),
     /// The issuer's keys could not be fetched: none are cached, or the
@@ -225,7 +228,7 @@ pub enum VerifyError {
 
 impl From<jsonwebtoken::errors::Error> for VerifyError {
     fn from(e: jsonwebtoken::errors::Error) -> Self {
-        VerifyError::Invalid(e.to_string())
+        CheckError::from(e).into()
     }
 }
 
