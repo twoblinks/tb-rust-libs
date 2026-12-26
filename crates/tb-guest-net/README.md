@@ -26,7 +26,8 @@ serve_qemu(socket, relay, owner, admission).await;
   `PublicPolicy` is the public internet: outside `NON_PUBLIC` (private,
   shared address space `100.64.0.0/10`, loopback, link-local, multicast,
   reserved, documentation) and `denied_cidrs`, but in `allowed_cidrs`, on
-  any port but `denied_ports` (SMTP by default).
+  any port but `denied_ports` (SMTP by default). `https_cidrs` are
+  exceptions to `denied_cidrs` on port 443 alone.
 - `Local`: names the Wisp relay serves itself, per WebSocket, as an
   in-memory pipe and a future that serves its other end (such as a proxy
   that the guest reaches at a name of its own, `proxy.internal:8080`).
