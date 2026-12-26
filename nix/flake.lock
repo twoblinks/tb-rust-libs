@@ -46,10 +46,10 @@
       },
       "locked": {
         "dir": "nix",
-        "lastModified": 1798138170,
-        "narHash": "sha256-8FPbj0NQKIi1opD0fqHeIPOL09B1kxe1Pf1FukT0cv8=",
+        "lastModified": 1798245407,
+        "narHash": "sha256-1rChkf+ykWyWintU3SjYU/+i7u0SLcyJ2IEm0LQOMEE=",
         "ref": "refs/heads/main",
-        "rev": "e11ba8f740a2d883ba3a6753dc62d0404efcd844",
+        "rev": "a3d320c7d6dff24bffa502d8bdc4456e1774a169",
         "shallow": true,
         "type": "git",
         "url": "https://github.com/twoblinks/conventions"
@@ -140,10 +140,10 @@
         "systems": "systems"
       },
       "locked": {
-        "lastModified": 1798005845,
-        "narHash": "sha256-rIsZCNtX69UwUtzWCSPoAKdZxHiAnJx0MHiueylEz7o=",
+        "lastModified": 1798172209,
+        "narHash": "sha256-4WKyfu5aLJGqMKK+vbMgpmVFUO0HDix5ifz749SpQ00=",
         "ref": "refs/heads/main",
-        "rev": "e5e483bbf77175d7f71e3e656021c6644bd2f774",
+        "rev": "5e4913b73623c8c07ac9a52f55744527f7d4e636",
         "shallow": true,
         "type": "git",
         "url": "https://github.com/numtide/llm-agents.nix"
@@ -156,10 +156,10 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1797808816,
-        "narHash": "sha256-vJFigjmXHH8iHNqF5rExgZeRZktXNgyxaGLo+jFnY28=",
+        "lastModified": 1797992934,
+        "narHash": "sha256-87L3IbZXHiTMm++tTFFuX8MmiGxnsxYRj16TOZ4z6iw=",
         "ref": "nixos-26.11",
-        "rev": "1fbe61b5b2777efca71359c92e61e1a638760997",
+        "rev": "a70507a5bf7d2cf17e49402ec3da4471a4d2867d",
         "shallow": true,
         "type": "git",
         "url": "https://github.com/NixOS/nixpkgs"
