@@ -13,7 +13,8 @@ whether a token is acceptable, and returns its claims.
    algorithm the key's (`same_algorithm`).
 3. The signature, `iss`, `aud`, `exp` and `nbf` (60 s leeway, `LEEWAY`),
    and `exp`, `iss`, `aud` and `sub` present. `CheckError::Expired` only
-   when everything but `exp` passes; anything else is `Invalid`.
+   when everything but `exp` passes; anything else is `Invalid`, whose
+   message quotes no text of the token.
 
 `scopes(&claims)` gives the permissions in `scope`.
 

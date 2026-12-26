@@ -67,7 +67,9 @@ impl Expect {
 /// `sts_verify::verify::VerifyError`.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum CheckError {
-    /// The token is not acceptable. The message is for the log, not the client.
+    /// The token is not acceptable. The message is for the log, not the
+    /// client; it holds no text that the token's sender chose, at most the
+    /// name of a known algorithm.
     #[error("invalid token: {0}")]
     Invalid(String),
     /// The token is acceptable in every other respect, but its `exp` has
@@ -78,14 +80,22 @@ pub enum CheckError {
     #[error("the token has expired")]
     Expired,
     /// The token names a key that is not in the key set. Fetching the keys
-    /// again may find it.
+    /// again may find it. The message quotes the key id, which the sender
+    /// chose.
     #[error("unknown key id {0:?}")]
     UnknownKey(Option<String>),
 }
 
 impl From<jsonwebtoken::errors::Error> for CheckError {
+    /// Whoever sends a token chooses its text, and the decoders' messages
+    /// quote it: of those errors only the kind is kept.
     fn from(e: jsonwebtoken::errors::Error) -> Self {
-        CheckError::Invalid(e.to_string())
+        CheckError::Invalid(match e.kind() {
+            ErrorKind::Base64(_) => "Base64 error".to_owned(),
+            ErrorKind::Json(_) => "JSON error".to_owned(),
+            ErrorKind::Utf8(_) => "UTF-8 error".to_owned(),
+            _ => e.to_string(),
+        })
     }
 }
 
@@ -456,6 +466,27 @@ exlC/XieQqtzkAJk6ru99Q==
         let no_kid = reheader(&sign(&claims()), &json!({"alg": "EdDSA"}));
         assert!(invalid(&check(&no_kid, &keys(), &expect())));
         assert!(invalid(&check("not a token", &keys(), &expect())));
+    }
+
+    #[test]
+    fn invalid_quotes_no_text_of_the_token() {
+        let part = |text: &[u8]| URL_SAFE_NO_PAD.encode(text);
+        for (token, why) in [
+            (
+                format!("{}.a.b", part(br#"{"alg":"hunter2","kid":"a"}"#)),
+                "JSON error",
+            ),
+            (format!("{}.a.b", part(br#""hunter2""#)), "JSON error"),
+            ("hunter2!.a.b".to_owned(), "Base64 error"),
+            (format!("{}!", sign(&claims())), "Base64 error"),
+            ("hunter2".to_owned(), "InvalidToken"),
+        ] {
+            assert_eq!(
+                check(&token, &keys(), &expect()),
+                Err(CheckError::Invalid(why.to_owned())),
+                "{token}"
+            );
+        }
     }
 
     #[test]
