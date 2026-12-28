@@ -2,6 +2,6 @@
 # (fenix's latest stable). The `rust-toolchain` flake check fails when they
 # differ.
 [toolchain]
-channel = "1.100.1"
+channel = "1.101.0"
 profile = "minimal"
 components = ["clippy", "rustfmt", "rust-src"]
