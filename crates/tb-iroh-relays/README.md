@@ -23,8 +23,13 @@ tokio::spawn(tb_iroh_relays::follow(endpoint.clone(), relays, Times::default()))
   changes. With all gone they take turns, for 10 s each, then 20, 40 and
   at most 80. A single relay always stays.
 - While iroh has no home relay, since none answered its last report, it is
-  made to look again every `Times::gone`. By itself it waits 20 to 26 s:
-  a network that is slow for the first 3 s would cost half a minute.
+  made to look again after `Times::gone` (10 s), and once more 20 s later,
+  each time with one report on all relays. By itself it waits 20 to 26 s
+  after a report: a network that is slow for the first seconds would cost
+  half a minute. After the second look iroh is left to its own times, so a
+  device that stays offline is no busier than without this. It finds its
+  relay at once when the device's network changes, else within half a
+  minute.
 - A change is logged at INFO, with the target `tb_iroh_relays`.
 - It compiles for `wasm32-unknown-unknown` too.
 - iroh is taken without its default features: the program names those it

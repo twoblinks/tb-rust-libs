@@ -14654,7 +14654,9 @@ let
             packageId = "tokio";
             features = [
               "macros"
+              "net"
               "rt"
+              "test-util"
               "time"
             ];
           }
