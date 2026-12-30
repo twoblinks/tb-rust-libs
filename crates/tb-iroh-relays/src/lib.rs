@@ -54,6 +54,13 @@ pub async fn follow(endpoint: Endpoint, relays: Vec<RelayConfig>, times: Times) 
         let now = Instant::now();
         for change in choice.look(now, connected, home, times) {
             match change {
+                // iroh makes a report when it is given a relay, also one
+                // that it has.
+                Change::Again => {
+                    for relay in &relays {
+                        insert(&endpoint, relay).await;
+                    }
+                }
                 Change::Back(url) => {
                     if let Some(relay) = relays.iter().find(|r| r.url == url) {
                         insert(&endpoint, relay).await;
@@ -94,6 +101,8 @@ async fn insert(endpoint: &Endpoint, relay: &RelayConfig) {
 enum Change {
     Back(RelayUrl),
     Out(RelayUrl),
+    /// iroh has all of them, and no home: it looks again which answer.
+    Again,
 }
 
 /// Which relays iroh has.
@@ -169,6 +178,11 @@ impl Choice {
         if home.is_none() {
             // The network was away, not the relays.
             self.failed = 0;
+            // iroh looks for a home only in its reports. After one that no
+            // relay answered within 3 s, it waits 20 to 26 s for the next.
+            if changes.is_empty() && self.relays > 0 {
+                changes.push(Change::Again);
+            }
         }
         if self.relays > 1
             && let Some(home) = home
@@ -330,23 +344,30 @@ mod tests {
         assert_eq!(run.look(30.0, Some(ONE), false), []);
         assert_eq!(run.look(40.0, Some(ONE), false), [out(ONE)]);
         assert_eq!(run.look(41.0, None, false), []);
-        // iroh gets to choose from both, once.
+        // iroh gets to choose from both, and looks again every 10 s.
         assert_eq!(run.look(51.0, None, false), [back(ONE)]);
-        assert_eq!(run.look(61.0, None, false), []);
-        assert_eq!(run.look(3600.0, None, false), []);
+        assert_eq!(run.look(60.0, None, false), []);
+        assert_eq!(run.look(61.0, None, false), [Change::Again]);
+        assert_eq!(run.look(3600.0, None, false), [Change::Again]);
         assert_eq!(run.look(3605.0, Some(TWO), false), []);
         assert_eq!(run.wake(), Some(3615.0));
         assert_eq!(run.look(3605.3, Some(TWO), true), []);
     }
 
-    /// The same at the start.
+    /// The same at the start: no relay answered iroh's first report. It is
+    /// to look again after 10 s, and not only after its own 20 to 26 s.
     #[test]
-    fn a_first_home_found_late_stays() {
-        let mut run = Run::new(2);
-        assert_eq!(run.look(0.0, None, false), []);
-        assert_eq!(run.look(10.0, None, false), []);
-        assert_eq!(run.look(25.0, Some(ONE), false), []);
-        assert_eq!(run.look(25.1, Some(ONE), true), []);
+    fn without_a_first_home_iroh_looks_again() {
+        for relays in [1, 2] {
+            let mut run = Run::new(relays);
+            assert_eq!(run.look(0.0, None, false), []);
+            assert_eq!(run.wake(), Some(10.0));
+            assert_eq!(run.look(10.0, None, false), [Change::Again]);
+            assert_eq!(run.wake(), Some(20.0));
+            assert_eq!(run.look(20.0, None, false), [Change::Again]);
+            assert_eq!(run.look(25.0, Some(ONE), false), []);
+            assert_eq!(run.look(25.1, Some(ONE), true), []);
+        }
     }
 
     /// iroh changes by itself, just before this would.

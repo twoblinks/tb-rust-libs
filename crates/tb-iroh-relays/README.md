@@ -22,6 +22,9 @@ tokio::spawn(tb_iroh_relays::follow(endpoint.clone(), relays, Times::default()))
   It comes back once no other is left to try. While a relay works, nothing
   changes. With all gone they take turns, for 10 s each, then 20, 40 and
   at most 80. A single relay always stays.
+- While iroh has no home relay, since none answered its last report, it is
+  made to look again every `Times::gone`. By itself it waits 20 to 26 s:
+  a network that is slow for the first 3 s would cost half a minute.
 - A change is logged at INFO, with the target `tb_iroh_relays`.
 - It compiles for `wasm32-unknown-unknown` too.
 - iroh is taken without its default features: the program names those it
