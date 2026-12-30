@@ -16,7 +16,7 @@ tracing.workspace = true
 [dev-dependencies]
 # The TLS provider that an endpoint needs.
 iroh = { workspace = true, features = ["tls-aws-lc-rs"] }
-tokio = { workspace = true, features = ["macros", "rt", "time"] }
+tokio = { workspace = true, features = ["macros", "net", "rt", "test-util", "time"] }
 
 [lints]
 workspace = true

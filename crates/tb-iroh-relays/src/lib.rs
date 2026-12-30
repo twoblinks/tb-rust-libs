@@ -16,13 +16,16 @@ use iroh::endpoint::RelayStatus;
 use iroh::{Endpoint, RelayConfig, RelayUrl, Watcher as _};
 use n0_future::time::{Duration, Instant, sleep_until};
 
-/// When a relay is taken from iroh.
+/// When a relay is taken from iroh, and when iroh looks for one again.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Times {
     /// A home relay that is not connected for this long is changed for
     /// another. Each home relay gets this long from when iroh chose it, and
     /// longer while none works: once each had its turn, twice as long per
     /// round, up to eight times.
+    ///
+    /// While iroh has no home relay, it is made to look for one after this
+    /// long, and once more after twice as long. Then it looks by itself.
     pub gone: Duration,
 }
 
@@ -41,6 +44,11 @@ impl Default for Times {
 /// (`RelayMode::Custom(RelayMap::empty())`). Where the relays admit only
 /// keys they know, call this once they know the endpoint's: iroh waits
 /// longer after each refusal.
+///
+/// Where no relay answers at the start, iroh would look again only after 20
+/// to 26 s. This makes it look twice before ([`Times::gone`]). After that,
+/// as for a device that is offline for long, iroh looks at its own times,
+/// and at once when the device's network changes.
 pub async fn follow(endpoint: Endpoint, relays: Vec<RelayConfig>, times: Times) {
     for relay in &relays {
         insert(&endpoint, relay).await;
@@ -54,6 +62,14 @@ pub async fn follow(endpoint: Endpoint, relays: Vec<RelayConfig>, times: Times) 
         let now = Instant::now();
         for change in choice.look(now, connected, home, times) {
             match change {
+                // iroh makes a report on all its relays when it is given
+                // one, also one that it has. A second one would make a
+                // second report, which forgets the home that the first found.
+                Change::Again => {
+                    if let Some(relay) = relays.first() {
+                        insert(&endpoint, relay).await;
+                    }
+                }
                 Change::Back(url) => {
                     if let Some(relay) = relays.iter().find(|r| r.url == url) {
                         insert(&endpoint, relay).await;
@@ -94,7 +110,14 @@ async fn insert(endpoint: &Endpoint, relay: &RelayConfig) {
 enum Change {
     Back(RelayUrl),
     Out(RelayUrl),
+    /// iroh has all of them, and no home: it looks again which answer.
+    Again,
 }
+
+/// How often iroh is made to look for a home relay while it has none. It
+/// also does so by itself, so a device that is offline for long asks no more
+/// often than any other.
+const LOOKS: u32 = 2;
 
 /// Which relays iroh has.
 #[derive(Debug)]
@@ -109,6 +132,8 @@ struct Choice {
     out: Vec<RelayUrl>,
     /// How often one was taken since one was last connected.
     failed: usize,
+    /// How often iroh was made to look since it has no home.
+    looks: u32,
 }
 
 impl Choice {
@@ -119,15 +144,16 @@ impl Choice {
             gone: Some(now),
             out: Vec::new(),
             failed: 0,
+            looks: 0,
         }
     }
 
     /// How long a home relay may be gone. When all relays are, so they are
     /// for every endpoint: each change costs new connections and a new
-    /// address to publish.
+    /// address to publish. Without a home: until iroh is to look again.
     fn patience(&self, times: Times) -> Duration {
         let rounds = self.failed / self.relays.max(1);
-        times.gone * (1 << rounds.min(3))
+        times.gone * (1 << rounds.min(3)) * (1 << self.looks)
     }
 
     /// What to change `now`, with the relay iroh chose and whether it is
@@ -144,10 +170,14 @@ impl Choice {
             // time to connect yet.
             self.home = home.cloned();
             self.gone = None;
+            self.looks = 0;
         }
         if connected {
             self.gone = None;
             self.failed = 0;
+            return Vec::new();
+        }
+        if self.looks >= LOOKS {
             return Vec::new();
         }
         let patience = self.patience(times);
@@ -169,6 +199,13 @@ impl Choice {
         if home.is_none() {
             // The network was away, not the relays.
             self.failed = 0;
+            self.looks += 1;
+            // iroh looks for a home only in its reports. After one that no
+            // relay answered within 3 s, it waits 20 to 26 s for the next.
+            // One that comes back makes a report too.
+            if changes.is_empty() && self.relays > 0 {
+                changes.push(Change::Again);
+            }
         }
         if self.relays > 1
             && let Some(home) = home
@@ -182,15 +219,19 @@ impl Choice {
 
     /// When to look again, if nothing happens before.
     fn wake(&self, times: Times) -> Option<Instant> {
+        if self.looks >= LOOKS {
+            return None;
+        }
         self.gone.map(|since| since + self.patience(times))
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use iroh::endpoint::presets;
-    use iroh::{Endpoint, RelayMap, RelayMode, RelayUrl};
+    use iroh::endpoint::{NetReportConfig, presets};
+    use iroh::{Endpoint, RelayConfig, RelayMap, RelayMode, RelayUrl};
     use n0_future::time::{Duration, Instant};
+    use tokio::net::TcpListener;
 
     use super::{Change, Choice, Times, follow};
 
@@ -330,23 +371,85 @@ mod tests {
         assert_eq!(run.look(30.0, Some(ONE), false), []);
         assert_eq!(run.look(40.0, Some(ONE), false), [out(ONE)]);
         assert_eq!(run.look(41.0, None, false), []);
-        // iroh gets to choose from both, once.
+        // iroh gets to choose from both, and is made to look once more.
         assert_eq!(run.look(51.0, None, false), [back(ONE)]);
-        assert_eq!(run.look(61.0, None, false), []);
+        assert_eq!(run.look(70.0, None, false), []);
+        assert_eq!(run.look(71.0, None, false), [Change::Again]);
+        assert_eq!(run.wake(), None);
         assert_eq!(run.look(3600.0, None, false), []);
         assert_eq!(run.look(3605.0, Some(TWO), false), []);
         assert_eq!(run.wake(), Some(3615.0));
         assert_eq!(run.look(3605.3, Some(TWO), true), []);
     }
 
-    /// The same at the start.
+    /// The same at the start: no relay answered iroh's first report. It is
+    /// to look again after 10 s, and not only after its own 20 to 26 s, and
+    /// after 20 s more. Then it is left to look by itself.
     #[test]
-    fn a_first_home_found_late_stays() {
-        let mut run = Run::new(2);
-        assert_eq!(run.look(0.0, None, false), []);
-        assert_eq!(run.look(10.0, None, false), []);
-        assert_eq!(run.look(25.0, Some(ONE), false), []);
-        assert_eq!(run.look(25.1, Some(ONE), true), []);
+    fn without_a_home_iroh_is_made_to_look_twice() {
+        for relays in [1, 2] {
+            let mut run = Run::new(relays);
+            assert_eq!(run.look(0.0, None, false), []);
+            assert_eq!(run.wake(), Some(10.0));
+            assert_eq!(run.look(9.0, None, false), []);
+            assert_eq!(run.look(10.0, None, false), [Change::Again]);
+            assert_eq!(run.wake(), Some(30.0));
+            assert_eq!(run.look(29.0, None, false), []);
+            assert_eq!(run.look(30.0, None, false), [Change::Again]);
+            assert_eq!(run.wake(), None);
+            assert_eq!(run.look(3600.0, None, false), []);
+            // The network is there: iroh found a home, which gets its time.
+            assert_eq!(run.look(3700.0, Some(ONE), false), []);
+            assert_eq!(run.wake(), Some(3710.0));
+            assert_eq!(run.look(3700.1, Some(ONE), true), []);
+        }
+    }
+
+    /// No relay says anything. A look asks both of them, once: iroh makes
+    /// one report, which takes 3 s, and no second one after it. The clock
+    /// stands still while anything is under way, so nothing here depends on
+    /// the computer's speed.
+    #[tokio::test(start_paused = true)]
+    async fn a_look_asks_each_relay_in_one_report() {
+        let mut net_report = NetReportConfig::default();
+        net_report.captive_portal_check = false;
+        let endpoint = Endpoint::builder(presets::Minimal)
+            .relay_mode(RelayMode::Custom(RelayMap::empty()))
+            .net_report_config(net_report)
+            .bind()
+            .await
+            .unwrap();
+        let mut relays = Vec::new();
+        let mut silent = Vec::new();
+        for _ in 0..2 {
+            let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let url = format!("http://{}/", listener.local_addr().unwrap());
+            relays.push(RelayConfig::new(url.parse().unwrap(), None));
+            silent.push(listener);
+        }
+        let start = Instant::now();
+        let follows = tokio::spawn(follow(endpoint.clone(), relays, Times::default()));
+        let [one, two] = silent.try_into().unwrap();
+        let (one, two) = tokio::join!(asked(one, start), asked(two, start));
+        // The first look is after 10 s; iroh's own comes after 20 or more.
+        assert_eq!((one, two), (vec![10], vec![10]));
+        follows.abort();
+        endpoint.close().await;
+    }
+
+    /// The seconds from 8 to 20 after `start` in which someone connects to
+    /// `relay`, which never answers.
+    async fn asked(relay: TcpListener, start: Instant) -> Vec<u64> {
+        let mut open = Vec::new();
+        let mut seconds = Vec::new();
+        let until = start + Duration::from_secs(20);
+        while let Ok(client) = tokio::time::timeout_at(until, relay.accept()).await {
+            open.push(client.unwrap());
+            seconds.push(start.elapsed().as_secs());
+        }
+        seconds.retain(|second| *second >= 8);
+        seconds.dedup();
+        seconds
     }
 
     /// iroh changes by itself, just before this would.
